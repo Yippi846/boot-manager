@@ -1,0 +1,66 @@
+Firmware Boot Manager
+---------------------
+identifier              {a5a30fa2-3d06-4e9f-b5f4-a01df9d1fcba}
+displayorder            {9dea862c-5cdd-4e70-acc1-f32b344d4795}
+                        {33333333-3333-3333-3333-333333333333}
+                        {44444444-4444-4444-4444-444444444444}
+                        {55555555-5555-5555-5555-555555555555}
+                        {66666666-6666-6666-6666-666666666666}
+                        {77777777-7777-7777-7777-777777777777}
+timeout                 2
+
+Windows Boot Manager
+--------------------
+identifier              {9dea862c-5cdd-4e70-acc1-f32b344d4795}
+device                  partition=\Device\HarddiskVolume1
+path                    \EFI\Microsoft\Boot\bootmgfw.efi
+description             Windows Boot Manager
+locale                  en-US
+inherit                 {globalsettings}
+default                 {default}
+resumeobject            {aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa}
+displayorder            {default}
+toolsdisplayorder       {memdiag}
+timeout                 30
+
+Firmware Application (101fffff)
+-------------------------------
+identifier              {33333333-3333-3333-3333-333333333333}
+device                  partition=\Device\HarddiskVolume1
+path                    \EFI\ubuntu\shimx64.efi
+description             Ubuntu
+
+Firmware Application (101fffff)
+-------------------------------
+identifier              {44444444-4444-4444-4444-444444444444}
+device                  partition=\Device\HarddiskVolume1
+path                    \EFI\Microsoft\Boot\bootmgfw.efi
+description             Windows Boot Manager
+
+Firmware Application (101fffff)
+-------------------------------
+identifier              {55555555-5555-5555-5555-555555555555}
+device                  partition=\Device\HarddiskVolume1
+path                    \EFI\fedora\shimx64.efi
+description             Fedora Linux
+
+Firmware Application (101fffff)
+-------------------------------
+identifier              {66666666-6666-6666-6666-666666666666}
+device                  partition=\Device\HarddiskVolume1
+path                    \EFI\BOOT\BOOTX64.EFI
+description             UEFI: PXE IPv4 Intel(R) Ethernet
+
+Firmware Application (101fffff)
+-------------------------------
+identifier              {77777777-7777-7777-7777-777777777777}
+device                  partition=\Device\HarddiskVolume2
+path                    \EFI\BOOT\BOOTX64.EFI
+description             UEFI OS
+
+Firmware Application (101fffff)
+-------------------------------
+identifier              {88888888-8888-8888-8888-888888888888}
+device                  partition=\Device\HarddiskVolume1
+path                    \EFI\Microsoft\Boot\bootmgfw.efi
+description             Diagnostics
