@@ -1,5 +1,15 @@
 # Boot Manager
 
+## Download
+
+[Download BootManager.exe (Windows build)](https://github.com/Yippi846/boot-manager/actions/runs/49675344363/artifacts/16941829883)
+
+This link downloads `BootManager-Windows.zip` from a successful **Build Windows
+app** run. Unzip it to get `BootManager.exe`. GitHub asks you to sign in. This
+artifact is kept until 15 March 2027. If it has expired, open the
+[Actions page](https://github.com/Yippi846/boot-manager/actions) and download
+**BootManager-Windows** from the newest successful run.
+
 Boot Manager is a small desktop app for Windows. It lets Ani pick which
 operating system the PC starts next, then restarts into it.
 
@@ -7,8 +17,9 @@ It works on a PC that starts with UEFI, the newer start method. It uses the
 built-in Windows boot settings tool, `bcdedit`, to read and change only the next
 start.
 
-The app was made in a Linux cloud with no access to the ROG PC. Real boot
-changes have not been tested yet. See **What was tested** below.
+The app was made in a Linux cloud with no access to the ROG PC. GitHub Actions
+built the `.exe` on a Windows machine. Real boot changes have not been tested
+yet. See **What was tested** below.
 
 ## What it shows
 
@@ -50,17 +61,18 @@ For example, a normal Windows + Ubuntu dual-boot PC will show Windows 11 under
 
 ## Get and run the app
 
-The Windows `.exe` was not built in the cloud. Linux cannot run PyInstaller to
-make a Windows `.exe`. Two ways to get it:
+GitHub Actions built `BootManager.exe` on a Windows machine. Two ways to get it:
 
-### Option A: Let GitHub build it (easiest after the code is on GitHub)
+### Option A: Download the built app (easiest)
 
-1. Push this project to GitHub. See **Put the code on GitHub** below.
-2. Open the repository on GitHub and click **Actions**.
-3. Open **Build Windows app**. It runs on a Windows machine, runs the tests, and
-   builds the app.
-4. Download the artifact **BootManager-Windows** and unzip it. The unzipped file
+1. Use the download link at the top of this page, or open the repository's
+   **Actions** page.
+2. If you use the Actions page, open the newest successful **Build Windows app**
+   run.
+3. Download the artifact **BootManager-Windows** and unzip it. The unzipped file
    is `BootManager.exe`.
+
+The workflow runs the tests and builds the app on every push.
 
 ### Option B: Build it on the Windows PC
 
@@ -186,11 +198,24 @@ works.
     smuggle extra command text.
 - No automated test runs `bcdedit`, `shutdown`, or PyInstaller for real.
 
+### Tested on GitHub Actions (Windows)
+
+- The **Build Windows app** workflow passed on `windows-latest` with Python
+  3.12. Both the `main` run and the branch run succeeded (run
+  [49675344363](https://github.com/Yippi846/boot-manager/actions/runs/49675344363)
+  on `main`).
+- All 47 tests passed on Windows.
+- PyInstaller built `dist/BootManager.exe`.
+- The artifact **BootManager-Windows** was downloaded and checked. It is a ZIP
+  with one file inside: `BootManager.exe` (11,524,824 bytes).
+- The app window was not opened, and no real boot setting was touched.
+
 ### Not tested: Ani must try these on ROG
 
 These need a real Windows PC and cannot be checked in the cloud:
 
-- Building `BootManager.exe` and opening it. The window has not been viewed.
+- Opening `BootManager.exe` and viewing the window. The window has not been
+  viewed.
 - Reading the real ROG boot list and showing Windows 11 and Linux in the right
   groups.
 - Refusing to run without administrator rights, and refusing on a PC that does
@@ -199,7 +224,6 @@ These need a real Windows PC and cannot be checked in the cloud:
 - Actually restoring a backup on the real PC, including UEFI entries.
 - Add my own on the real PC.
 - Windows SmartScreen / "Run anyway" behaviour for the unsigned `.exe`.
-- GitHub Actions making the `.exe` correctly.
 
 ### Checklist for ROG
 
@@ -225,43 +249,36 @@ These need a real Windows PC and cannot be checked in the cloud:
 The app expects English `bcdedit` text. If the ROG copy of Windows is in another
 language, the app stops safely and says it cannot read the start list.
 
-## Put the code on GitHub
+## The code on GitHub
 
-A local Git repository is in this folder, with a clear commit for the app. It
-has not been pushed. GitHub is not connected yet. No GitHub account, token, or
-password is needed to keep using the files.
+The project is on GitHub at <https://github.com/Yippi846/boot-manager>. It is
+public. The `main` branch holds the finished code. The branch
+`freebuff/14eb3465c919dfbbbb41501f` was merged into `main`.
 
-The following steps do not need any code knowledge.
+The workflow **Build Windows app** in `.github/workflows/windows-build.yml`
+runs on every push. It runs the tests on a Windows machine and builds
+`BootManager.exe`. You can also start it by hand from the **Actions** page with
+**Run workflow**.
 
-### Easiest: GitHub Desktop
+To change the code and send it to GitHub, either use GitHub Desktop (no code
+knowledge needed):
 
-1. Make a free account at <https://github.com>.
-2. On the PC that has this folder, install GitHub Desktop from
-   <https://desktop.github.com> and sign in.
-3. In GitHub Desktop, choose **File > Add local repository** and pick this
-   folder.
-4. Click **Publish repository**. Use the name `boot-manager`. Keep **Private**
-   ticked if you want only you to see it. Click **Publish repository**.
-5. On the GitHub website, open the `boot-manager` repository and click
-   **Actions**. Open **Build Windows app**. When it finishes, download the
-   artifact **BootManager-Windows**.
+1. Install GitHub Desktop from <https://desktop.github.com> and sign in as
+   `Yippi846`.
+2. Choose **File > Clone repository** and pick `Yippi846/boot-manager`.
+3. Edit the files in the cloned folder.
+4. Write a short summary and click **Commit to main**, then **Push origin**.
 
-### Or with two Git commands
-
-First make an empty repository named `boot-manager` on GitHub. Do not add a
-README or other files on the website. Then, in this folder:
+Or use Git in a terminal:
 
 ```sh
-git remote add origin https://github.com/YOUR-NAME/boot-manager.git
-git push -u origin HEAD:main
+git clone https://github.com/Yippi846/boot-manager.git
+cd boot-manager
 ```
 
-Replace `YOUR-NAME` with the GitHub user name. If Git asks for a password, use a
-GitHub personal access token or sign in with GitHub Desktop.
-
-The local branch has a longer name made by the cloud tool. The command above
-copies the commit to a branch called `main` on GitHub, so the project looks
-normal there.
+Make your change, commit it, and push to `main`. If Git asks for a password,
+use a GitHub personal access token or sign in with GitHub Desktop. Each push
+to `main` starts a new Windows build.
 
 ## Project files
 
