@@ -67,6 +67,26 @@ GLASS_PANEL_MARGIN = 18
 GLASS_PANEL_RADIUS = 36
 LOGO_SIZE = 96
 
+# Brand colours for the operating system pills. Logos are drawn with code.
+OS_BRAND_COLORS = {
+    "windows": "#0078D4",
+    "ubuntu": "#E95420",
+    "fedora": "#51A2DA",
+    "debian": "#A80030",
+    "arch": "#1793D1",
+    "mint": "#87CF3E",
+    "manjaro": "#35BF5C",
+    "kali": "#557C94",
+    "macos": "#9AA5B1",
+    "unknown": "#3B4757",
+}
+PILL_CARD_WIDTH = 122
+PILL_CARD_HEIGHT = 132
+PILL_CARD_INSET = 4
+PILL_CARD_RADIUS = 30
+PILL_LOGO_CENTER_Y = 40
+PILL_LOGO_RADIUS = 21
+
 _MONTHS = (
     "Jan",
     "Feb",
@@ -230,6 +250,361 @@ def enable_dpi_awareness() -> None:
             pass
 
 
+def _os_brand_key(choice: BootChoice) -> str:
+    text = f"{choice.name} {choice.original_name}".lower()
+    if choice.family is EntryFamily.WINDOWS or "windows" in text:
+        return "windows"
+    if "ubuntu" in text:
+        return "ubuntu"
+    if "fedora" in text:
+        return "fedora"
+    if "debian" in text:
+        return "debian"
+    if "mint" in text:
+        return "mint"
+    if "manjaro" in text:
+        return "manjaro"
+    if "kali" in text:
+        return "kali"
+    if "arch" in text:
+        return "arch"
+    if any(token in text for token in ("macos", "mac os", "os x", "osx", "apple")):
+        return "macos"
+    return "unknown"
+
+
+def _wrap_pill_label(text: str, limit: int = 12) -> list[str]:
+    words = text.split()
+    if not words:
+        return [""]
+    lines: list[str] = []
+    current = ""
+    for word in words:
+        while len(word) > limit:
+            if current:
+                lines.append(current)
+                current = ""
+            lines.append(word[:limit])
+            word = word[limit:]
+        candidate = f"{current} {word}".strip()
+        if len(candidate) <= limit or not current:
+            current = candidate
+        else:
+            lines.append(current)
+            current = word
+    if current:
+        lines.append(current)
+    if len(lines) > 3:
+        lines = lines[:3]
+        lines[-1] = lines[-1][: limit - 1].rstrip() + "\u2026"
+    return lines
+
+
+def _draw_os_logo(
+    canvas: tk.Canvas, brand: str, cx: float, cy: float, badge_fill: str
+) -> None:
+    white = "#ffffff"
+    if brand == "windows":
+        for x1, x2, y1, y2 in (
+            (-15, -2, -15, -2),
+            (2, 15, -15, -2),
+            (-15, -2, 2, 15),
+            (2, 15, 2, 15),
+        ):
+            _draw_round_rect(canvas, cx + x1, cy + y1, cx + x2, cy + y2, 2, fill=white)
+        return
+    if brand == "ubuntu":
+        radius = 15.5
+        for start in (108, 228, 348):
+            canvas.create_arc(
+                cx - radius, cy - radius, cx + radius, cy + radius,
+                start=start, extent=84, style="arc", outline=white, width=4,
+            )
+        for angle in (90, 210, 330):
+            rad = math.radians(angle)
+            hx = cx + radius * math.cos(rad)
+            hy = cy - radius * math.sin(rad)
+            head = 3.6
+            canvas.create_oval(
+                hx - head, hy - head, hx + head, hy + head,
+                fill=white, outline=white,
+            )
+        return
+    if brand == "fedora":
+        canvas.create_line(
+            cx - 3, cy - 17, cx - 3, cy + 12,
+            fill=white, width=5, capstyle=tk.ROUND,
+        )
+        canvas.create_line(
+            cx - 3, cy - 14, cx + 8, cy - 14,
+            fill=white, width=5, capstyle=tk.ROUND,
+        )
+        canvas.create_line(
+            cx - 13, cy - 4, cx + 9, cy - 4,
+            fill=white, width=5, capstyle=tk.ROUND,
+        )
+        points: list[float] = []
+        for index in range(41):
+            t = 2 * math.pi * index / 40
+            denom = 1 + math.sin(t) ** 2
+            points.extend((
+                cx + 5 + 12 * math.cos(t) / denom,
+                cy + 14 + 7 * math.sin(t) * math.cos(t) / denom,
+            ))
+        canvas.create_line(
+            *points, fill=white, width=4, smooth=True, capstyle=tk.ROUND,
+        )
+        return
+    if brand == "debian":
+        points = []
+        for index in range(36):
+            t = index / 35
+            angle = -math.pi * 0.2 + t * math.pi * 3.1
+            radius = 3 + 15 * (t ** 0.95)
+            points.extend((
+                cx + radius * math.cos(angle),
+                cy + radius * math.sin(angle),
+            ))
+        canvas.create_line(
+            *points, fill=white, width=4, smooth=True,
+            capstyle=tk.ROUND, joinstyle=tk.ROUND,
+        )
+        return
+    if brand == "arch":
+        canvas.create_polygon(
+            cx, cy - 18,
+            cx + 17, cy + 17,
+            cx + 8, cy + 17,
+            cx + 1, cy + 5,
+            cx - 8, cy + 17,
+            cx - 17, cy + 17,
+            fill=white, outline=white,
+        )
+        return
+    if brand == "mint":
+        radius = 18
+        canvas.create_oval(
+            cx - radius, cy - radius, cx + radius, cy + radius,
+            outline=white, width=3,
+        )
+        canvas.create_text(
+            cx, cy, text="lm", font=("Segoe UI", 16, "bold"), fill=white,
+        )
+        return
+    if brand == "manjaro":
+        canvas.create_line(
+            cx - 15, cy + 17, cx - 14, cy - 17, cx, cy + 3,
+            cx + 14, cy - 17, cx + 15, cy + 17,
+            fill=white, width=5, capstyle=tk.ROUND, joinstyle=tk.ROUND,
+        )
+        return
+    if brand == "kali":
+        body = [
+            (cx - 13, cy + 13), (cx - 6, cy + 13), (cx + 3, cy + 9),
+            (cx + 9, cy + 1), (cx + 7, cy - 7), (cx, cy - 11), (cx - 6, cy - 7),
+        ]
+        canvas.create_line(
+            *body, fill=white, width=4, smooth=True, capstyle=tk.ROUND,
+        )
+        canvas.create_polygon(
+            cx - 12, cy - 10, cx - 4, cy - 13, cx - 8, cy - 3,
+            fill=white, outline=white,
+        )
+        canvas.create_polygon(
+            cx - 11, cy - 11, cx - 14, cy - 15, cx - 7, cy - 13,
+            fill=white, outline=white,
+        )
+        canvas.create_polygon(
+            cx + 3, cy + 4, cx + 14, cy + 1, cx + 7, cy + 9,
+            fill=white, outline=white,
+        )
+        canvas.create_polygon(
+            cx - 4, cy + 8, cx - 13, cy + 4, cx - 6, cy + 12,
+            fill=white, outline=white,
+        )
+        return
+    if brand == "macos":
+        body = [
+            (cx, cy - 6), (cx - 8, cy - 10), (cx - 15, cy - 5),
+            (cx - 16, cy + 5), (cx - 11, cy + 14), (cx - 4, cy + 17),
+            (cx, cy + 15), (cx + 4, cy + 17), (cx + 11, cy + 14),
+            (cx + 16, cy + 5), (cx + 15, cy - 5), (cx + 8, cy - 10),
+        ]
+        canvas.create_polygon(
+            body, smooth=True, splinesteps=14, fill=white, outline=white,
+        )
+        canvas.create_line(
+            cx + 1, cy - 8, cx + 4, cy - 16,
+            fill=white, width=3, capstyle=tk.ROUND,
+        )
+        canvas.create_polygon(
+            cx + 4, cy - 13, cx + 9, cy - 19, cx + 15, cy - 16, cx + 10, cy - 10,
+            smooth=True, splinesteps=10, fill=white, outline=white,
+        )
+        return
+    teeth = 8
+    outer = 17.0
+    inner = 12.5
+    points = []
+    for index in range(teeth * 4):
+        angle = 2 * math.pi * index / (teeth * 4)
+        radius = outer if index % 4 in (0, 1) else inner
+        points.extend((cx + radius * math.cos(angle), cy + radius * math.sin(angle)))
+    canvas.create_polygon(points, fill=white, outline=white)
+    canvas.create_oval(
+        cx - 5, cy - 5, cx + 5, cy + 5, fill=badge_fill, outline=badge_fill,
+    )
+
+
+class OsPillCard(tk.Canvas):
+    WIDTH = PILL_CARD_WIDTH
+    HEIGHT = PILL_CARD_HEIGHT
+
+    def __init__(
+        self,
+        parent: tk.Misc,
+        choice: BootChoice,
+        brand_key: str,
+        *,
+        command: Callable[[str], None],
+        bg: str,
+    ) -> None:
+        super().__init__(
+            parent,
+            width=self.WIDTH,
+            height=self.HEIGHT,
+            bg=bg,
+            highlightthickness=0,
+            bd=0,
+            cursor="hand2",
+            takefocus=True,
+        )
+        self.choice = choice
+        self.brand_key = brand_key
+        self.command = command
+        self.selected = False
+        self.busy = False
+        self.hover = False
+        self._focused = False
+        self.bind("<Button-1>", self._activate)
+        self.bind("<Return>", self._activate)
+        self.bind("<space>", self._activate)
+        self.bind("<Enter>", self._enter)
+        self.bind("<Leave>", self._leave)
+        self.bind("<FocusIn>", self._focus_in)
+        self.bind("<FocusOut>", self._focus_out)
+        self.draw()
+
+    def set_state(self, selected: bool, busy: bool) -> None:
+        if self.selected == selected and self.busy == busy:
+            return
+        self.selected = selected
+        self.busy = busy
+        self.configure(cursor="" if busy else "hand2")
+        self.draw()
+
+    def _activate(self, _event: object = None) -> None:
+        if self.busy:
+            return
+        self.focus_set()
+        self.command(self.choice.key)
+
+    def _enter(self, _event: object = None) -> None:
+        if not self.busy:
+            self.hover = True
+            self.draw()
+
+    def _leave(self, _event: object = None) -> None:
+        if self.hover:
+            self.hover = False
+            self.draw()
+
+    def _focus_in(self, _event: object = None) -> None:
+        self._focused = True
+        self.draw()
+
+    def _focus_out(self, _event: object = None) -> None:
+        self._focused = False
+        self.draw()
+
+    def draw(self) -> None:
+        self.delete("all")
+        width = self.WIDTH
+        height = self.HEIGHT
+        brand = OS_BRAND_COLORS.get(self.brand_key, OS_BRAND_COLORS["unknown"])
+        top = _mix_hex(brand, "#0f141b", 0.28)
+        bottom = _mix_hex(brand, "#05070a", 0.70)
+        if self.hover and not self.busy:
+            top = _mix_hex(top, "#ffffff", 0.07)
+            bottom = _mix_hex(bottom, "#ffffff", 0.05)
+        inset = PILL_CARD_INSET
+        radius = PILL_CARD_RADIUS
+        x1 = inset
+        y1 = inset
+        x2 = width - inset
+        y2 = height - inset
+        if self.selected:
+            _draw_round_rect(
+                self, 0.5, 0.5, width - 0.5, height - 0.5, radius + 3,
+                fill=_mix_hex(brand, "#ffffff", 0.42), outline="",
+            )
+        _draw_round_gradient(self, x1, y1, x2, y2, radius, top, bottom)
+        if self.selected:
+            border = "#ffffff"
+            border_width = 2
+        elif self.hover or self._focused:
+            border = "#ffffff"
+            border_width = 2
+        else:
+            border = _mix_hex(brand, "#ffffff", 0.62)
+            border_width = 1
+        _draw_round_rect(
+            self, x1, y1, x2, y2, radius, outline=border, width=border_width,
+        )
+        _draw_round_rect(
+            self, x1 + 2.5, y1 + 2.5, x2 - 2.5, y2 - 2.5, radius - 3,
+            outline=_mix_hex(top, "#ffffff", 0.24), width=1,
+        )
+        self.create_line(
+            x1 + radius - 4, y1 + 2, x2 - radius + 4, y1 + 2,
+            fill=_mix_hex(top, "#ffffff", 0.5), width=1,
+        )
+
+        cx = width / 2
+        logo_cy = PILL_LOGO_CENTER_Y
+        logo_r = PILL_LOGO_RADIUS
+        badge_fill = _mix_hex(top, "#ffffff", 0.12)
+        self.create_oval(
+            cx - logo_r, logo_cy - logo_r, cx + logo_r, logo_cy + logo_r,
+            fill=badge_fill, outline=_mix_hex(top, "#ffffff", 0.45), width=1,
+        )
+        _draw_os_logo(self, self.brand_key, cx, logo_cy, badge_fill)
+
+        lines = _wrap_pill_label(_choice_label(self.choice))
+        line_height = 14
+        last_y = y2 - 22
+        first_y = last_y - (len(lines) - 1) * line_height
+        for index, line in enumerate(lines):
+            self.create_text(
+                cx, first_y + index * line_height, text=line,
+                font=("Segoe UI", 10, "bold"), fill="#ffffff",
+                justify="center", anchor="center",
+            )
+
+        if self.selected:
+            bx = x2 - 17
+            by = y1 + 17
+            self.create_oval(
+                bx - 8.5, by - 8.5, bx + 8.5, by + 8.5,
+                fill="#ffffff", outline=_mix_hex(brand, "#05070a", 0.35), width=1,
+            )
+            self.create_line(
+                bx - 4, by, bx - 1, by + 4, bx + 5, by - 4,
+                fill=_mix_hex(brand, "#05070a", 0.55), width=2,
+                capstyle=tk.ROUND, joinstyle=tk.ROUND,
+            )
+
+
 class BootManagerApp:
     def __init__(
         self,
@@ -248,6 +623,9 @@ class BootManagerApp:
         self.busy = False
         self.choices: list[BootChoice] = []
         self.choice_rows: list[tk.Radiobutton] = []
+        self._pill_cards: list[OsPillCard] = []
+        self._pill_groups: list[tuple[tk.Frame, list[OsPillCard]]] = []
+        self._choices_window_id: int | None = None
         self.selected_key = tk.StringVar(master=root, value="")
         self.choices_frame: tk.Frame | None = None
         self.choices_canvas: tk.Canvas | None = None
@@ -441,6 +819,9 @@ class BootManagerApp:
         self._glass_content = None
         self._list_card_canvas = None
         self.choice_rows = []
+        self._pill_cards = []
+        self._pill_groups = []
+        self._choices_window_id = None
         self.choices = []
 
     def _start(self) -> None:
@@ -772,7 +1153,7 @@ class BootManagerApp:
             font=("Segoe UI", 14, "bold"),
             bg=GLASS_PANEL,
             fg=GLASS_TEXT,
-        ).pack(anchor="w", pady=(4, 0))
+        ).pack(anchor="w", pady=(2, 0))
         tk.Label(
             content,
             text=(
@@ -784,7 +1165,7 @@ class BootManagerApp:
             fg=GLASS_MUTED,
             wraplength=self._wrap,
             justify="left",
-        ).pack(anchor="w", pady=(3, 12))
+        ).pack(anchor="w", pady=(3, 6))
 
         list_header = tk.Frame(content, bg=GLASS_PANEL)
         list_header.pack(fill="x")
@@ -804,7 +1185,7 @@ class BootManagerApp:
         self.add_btn.pack(side="right")
 
         list_shell = tk.Frame(content, bg=GLASS_PANEL)
-        list_shell.pack(fill="both", expand=True, pady=(6, 8))
+        list_shell.pack(fill="both", expand=True, pady=(4, 5))
         card_canvas = tk.Canvas(
             list_shell, bg=GLASS_CARD, highlightthickness=0, bd=0, height=260
         )
@@ -830,16 +1211,14 @@ class BootManagerApp:
         window_id = canvas_list.create_window(
             (0, 0), window=self.choices_frame, anchor="nw"
         )
+        self._choices_window_id = window_id
         self.choices_frame.bind(
             "<Configure>",
             lambda _event: canvas_list.configure(
                 scrollregion=canvas_list.bbox("all")
             ),
         )
-        canvas_list.bind(
-            "<Configure>",
-            lambda event: canvas_list.itemconfigure(window_id, width=event.width),
-        )
+        canvas_list.bind("<Configure>", self._on_glass_list_configure)
         self.choices_canvas = canvas_list
 
         tk.Label(
@@ -853,7 +1232,7 @@ class BootManagerApp:
             fg=GLASS_MUTED,
             wraplength=self._wrap,
             justify="left",
-        ).pack(anchor="w", pady=(0, 8))
+        ).pack(anchor="w", pady=(0, 5))
 
         self.primary_btn = ttk.Button(
             content,
@@ -865,7 +1244,7 @@ class BootManagerApp:
         self.primary_btn.pack(fill="x")
 
         self.restore_holder = tk.Frame(content, bg=GLASS_PANEL)
-        self.restore_holder.pack(fill="x", pady=(8, 0))
+        self.restore_holder.pack(fill="x", pady=(6, 0))
 
         self.status_label = tk.Label(
             content,
@@ -877,7 +1256,7 @@ class BootManagerApp:
             justify="left",
             wraplength=self._wrap,
         )
-        self.status_label.pack(fill="x", pady=(10, 0))
+        self.status_label.pack(fill="x", pady=(8, 0))
 
         self._refresh_choices(choices)
         self.root.update_idletasks()
@@ -1071,6 +1450,77 @@ class BootManagerApp:
             width=1, tags=("card",)
         )
 
+    def _on_glass_list_configure(self, event: tk.Event) -> None:
+        if self.choices_canvas is not None and self._choices_window_id is not None:
+            self.choices_canvas.itemconfigure(self._choices_window_id, width=event.width)
+        self._reflow_pill_groups()
+
+    def _add_pill_group(
+        self, title: str, items: list[BootChoice], empty_text: str
+    ) -> None:
+        assert self.choices_frame is not None
+        tk.Label(
+            self.choices_frame,
+            text=title,
+            font=("Segoe UI", 12, "bold"),
+            bg=self._card_bg,
+            fg=self._text,
+        ).pack(anchor="w", padx=10, pady=(3, 1))
+        if not items:
+            tk.Label(
+                self.choices_frame,
+                text=empty_text,
+                font=("Segoe UI", 11),
+                bg=self._card_bg,
+                fg=self._muted,
+            ).pack(anchor="w", padx=14, pady=(0, 8))
+            return
+        row_frame = tk.Frame(self.choices_frame, bg=self._card_bg)
+        row_frame.pack(fill="x", padx=8)
+        cards: list[OsPillCard] = []
+        for choice in items:
+            card = OsPillCard(
+                row_frame,
+                choice,
+                _os_brand_key(choice),
+                command=self._select_pill,
+                bg=self._card_bg,
+            )
+            cards.append(card)
+            self._pill_cards.append(card)
+        self._pill_groups.append((row_frame, cards))
+
+    def _reflow_pill_groups(self) -> None:
+        if not self._pill_groups:
+            return
+        width = 612
+        canvas = self.choices_canvas
+        if canvas is not None and canvas.winfo_exists():
+            actual = canvas.winfo_width()
+            if actual > 80:
+                width = actual
+        gap = 12
+        columns = max(
+            1,
+            min(4, (width - 16 + gap) // (OsPillCard.WIDTH + gap)),
+        )
+        for row_frame, cards in self._pill_groups:
+            if not row_frame.winfo_exists():
+                continue
+            for card in cards:
+                if card.winfo_exists():
+                    card.grid_forget()
+            for index, card in enumerate(cards):
+                if not card.winfo_exists():
+                    continue
+                card.grid(
+                    row=index // columns,
+                    column=index % columns,
+                    padx=(0, gap),
+                    pady=(0, 4),
+                    sticky="nw",
+                )
+
     def _add_group(self, title: str, items: list[BootChoice], empty_text: str) -> None:
         assert self.choices_frame is not None
         tk.Label(
@@ -1130,15 +1580,30 @@ class BootManagerApp:
         for child in self.choices_frame.winfo_children():
             child.destroy()
         self.choice_rows = []
+        self._pill_cards = []
+        self._pill_groups = []
 
         windows = [c for c in self.choices if c.family is EntryFamily.WINDOWS]
         others = [c for c in self.choices if c.family is not EntryFamily.WINDOWS]
-        self._add_group("Windows on this PC", windows, "No Windows systems were found.")
-        self._add_group(
-            "Linux and other systems",
-            others,
-            "No Linux or other systems were found.",
-        )
+        if self.style == STYLE_GLASS and self._list_card_canvas is not None:
+            self._add_pill_group(
+                "Windows on this PC", windows, "No Windows systems were found."
+            )
+            self._add_pill_group(
+                "Linux and other systems",
+                others,
+                "No Linux or other systems were found.",
+            )
+            self._reflow_pill_groups()
+        else:
+            self._add_group(
+                "Windows on this PC", windows, "No Windows systems were found."
+            )
+            self._add_group(
+                "Linux and other systems",
+                others,
+                "No Linux or other systems were found.",
+            )
         if self.choices_canvas is not None:
             self.choices_canvas.yview_moveto(0)
         self._refresh_restore()
@@ -1176,7 +1641,11 @@ class BootManagerApp:
                     "Restore saved boot settings "
                     f"(saved {format_backup_time(backup.created_at)})"
                 ),
-                style="Secondary.TButton",
+                style=(
+                    "GlassSecondary.TButton"
+                    if self.style == STYLE_GLASS
+                    else "Secondary.TButton"
+                ),
                 command=self._restore,
             )
             self.restore_btn.pack(fill="x")
@@ -1220,6 +1689,12 @@ class BootManagerApp:
             self.style_combo.configure(state="disabled" if self.busy else "readonly")
         for row in self.choice_rows:
             row.configure(state="disabled" if self.busy else "normal")
+        for card in self._pill_cards:
+            if card.winfo_exists():
+                card.set_state(
+                    selected=card.choice.key == self.selected_key.get(),
+                    busy=self.busy,
+                )
 
     def _set_busy(self, busy: bool) -> None:
         self.busy = busy
@@ -1232,6 +1707,12 @@ class BootManagerApp:
             if choice.key == key:
                 return choice
         return None
+
+    def _select_pill(self, key: str) -> None:
+        if self.busy:
+            return
+        self.selected_key.set(key)
+        self._on_select()
 
     def _on_select(self) -> None:
         if self.busy:
