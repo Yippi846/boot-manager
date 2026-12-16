@@ -10,11 +10,15 @@ artifact is kept until 15 March 2027. If it has expired, open the
 [Actions page](https://github.com/Yippi846/boot-manager/actions) and download
 **BootManager-Windows** from the newest successful run.
 
-![Boot Manager window with sample boot data](docs/screenshot.png)
+| Windows Classic | Glass Pill |
+| --- | --- |
+| ![Boot Manager in the Windows Classic style with sample boot data](docs/screenshot-classic.png) | ![Boot Manager in the Glass Pill style with sample boot data](docs/screenshot-glass.png) |
 
-This is a live screenshot of the real Boot Manager window, using sample boot
-data. It was taken on Linux, so the text uses the DejaVu Sans font instead of
-Windows' Segoe UI font.
+Both images are live screenshots of the real Boot Manager window, using sample
+boot data. **Windows Classic** is the default style. Use the **Style** menu at
+the top right of the window to pick **Glass Pill** or switch back. The app
+remembers your choice. The images were taken on Linux, so the text uses the
+DejaVu Sans font instead of Windows' Segoe UI font.
 
 Boot Manager is a small desktop app for Windows. It lets Ani pick which
 operating system the PC starts next, then restarts into it.
@@ -39,6 +43,25 @@ yet. See **What was tested** below.
 Linux systems appear only if the PC's firmware lists them as a start choice.
 For example, a normal Windows + Ubuntu dual-boot PC will show Windows 11 under
 "Windows on this PC" and Ubuntu (Linux) under "Linux and other systems".
+
+## Window styles
+
+Use the **Style** menu at the top right of the window to pick a style:
+
+- **Windows Classic**: the original Boot Manager window.
+- **Glass Pill**: a tall rounded glass-effect pill on the left holds the Boot
+  Manager logo near the top. The same start choices and buttons sit in a
+  tinted, rounded panel with a thin light border.
+
+Both styles have the same controls, text, and safety checks. The look is the
+only difference. Tkinter cannot blur the desktop behind the window, so
+**Glass Pill** uses soft colours, gradients, and layered shapes to look like
+frosted glass.
+
+Boot Manager saves the style in its own settings file:
+`%APPDATA%\BootManager\settings.json`. This is not in the ProgramData backups.
+If the settings file is missing, or holds an unknown style, Boot Manager uses
+**Windows Classic**.
 
 ## Safety rules
 
@@ -186,7 +209,7 @@ works.
 ### Tested in the Linux cloud
 
 - Python 3.12.3 syntax check of the app and test files: passed.
-- 47 automated tests: passed.
+- 55 automated tests: passed.
   - Reading sample Windows and UEFI boot lists, grouping Windows separately from
     Linux and other systems, filtering non-OS tools, and handling bad text.
   - Reading the manager IDs that `bcdedit /v` prints as GUIDs instead of names.
@@ -202,9 +225,14 @@ works.
     or changes a boot entry.
   - A corrupt or incomplete backup is ignored. A captured list cannot be used to
     smuggle extra command text.
+  - Window style setting: a missing settings file means Windows Classic; both
+    styles save and load; unknown or bad values fall back to Windows Classic;
+    and the default settings file is per-user, not in ProgramData backups.
 - The real Tkinter window was opened on Linux with a virtual display and sample
-  boot data. `docs/screenshot.png` is a live screenshot of that window. No real
-  boot setting was touched.
+  boot data. `docs/screenshot-classic.png` and `docs/screenshot-glass.png` are
+  live screenshots of the **Windows Classic** and **Glass Pill** styles. The
+  style switch was also used on that display: it saved the choice and kept the
+  selected start choice. No real boot setting was touched.
 - No automated test runs `bcdedit`, `shutdown`, or PyInstaller for real.
 
 ### Tested on GitHub Actions (Windows)
@@ -213,7 +241,7 @@ works.
   3.12. Both the `main` run and the branch run succeeded (run
   [49675344363](https://github.com/Yippi846/boot-manager/actions/runs/49675344363)
   on `main`).
-- All 47 tests passed on Windows.
+- All 55 tests passed on Windows.
 - PyInstaller built `dist/BootManager.exe`.
 - The artifact **BootManager-Windows** was downloaded and checked. It is a ZIP
   with one file inside: `BootManager.exe` (11,524,824 bytes).
@@ -224,7 +252,7 @@ works.
 These need a real Windows PC and cannot be checked in the cloud:
 
 - Opening `BootManager.exe` on Windows and viewing the window there. The Linux
-  screenshot shows the same window code with sample data, using a Linux font.
+  screenshots show the same window code with sample data, using a Linux font.
 - Reading the real ROG boot list and showing Windows 11 and Linux in the right
   groups.
 - Refusing to run without administrator rights, and refusing on a PC that does
@@ -295,7 +323,10 @@ to `main` starts a new Windows build.
 - `boot_manager/bcd.py`: reads and groups the boot list. It has no Windows calls.
 - `boot_manager/actions.py`: checks, backups, next-start commands, restore, and
   custom names.
-- `boot_manager/app.py`: the window and plain-English text.
+- `boot_manager/app.py`: the window, both styles, and plain-English text.
+- `boot_manager/settings.py`: saves and loads the window style in the app's own
+  settings file.
+- `boot_manager/assets/logo.png`: the small original Boot Manager logo.
 - `tests/`: automated tests and sample boot lists.
 - `BootManager.spec`: PyInstaller build recipe.
 - `build_windows.bat`: one-step Windows build script.
