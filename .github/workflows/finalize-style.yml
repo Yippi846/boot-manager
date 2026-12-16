@@ -1,0 +1,36 @@
+name: Temp finalize style update
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  finalize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Assemble changes, make images, run tests, commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat transfer/part-*.txt | base64 -d > /tmp/final.tar.gz
+          echo "722c0d13b60417a735535fa3da81cbc2f1cae4ae53d0e253f10e76d1142cbc81  /tmp/final.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/final.tar.gz -C .
+          rm -rf transfer
+          sudo apt-get update
+          sudo apt-get install -y xvfb python3-tk python3-venv
+          python3 -m venv /tmp/shots-venv
+          /tmp/shots-venv/bin/pip install --quiet pillow
+          /tmp/shots-venv/bin/python _finalize/make_logo.py
+          xvfb-run -a -s "-screen 0 1000x860x24" /tmp/shots-venv/bin/python _finalize/make_shots.py
+          python3 -m unittest discover -s tests -v
+          rm -rf _finalize .github/workflows/finalize-style.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add Glass Pill style and style switch"
+          git push origin HEAD:main
