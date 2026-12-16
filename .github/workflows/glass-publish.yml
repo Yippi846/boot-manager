@@ -1,0 +1,113 @@
+name: Glass Pill publish helper
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: finalize or publish
+        required: true
+        type: choice
+        options:
+          - finalize
+          - publish
+      run_id:
+        description: Windows build run id
+        required: false
+        type: string
+      artifact_id:
+        description: Windows build artifact id
+        required: false
+        type: string
+      expiry_long:
+        description: Artifact expiry date text
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  finalize:
+    if: ${{ inputs.phase == 'finalize' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Decode and apply the Glass Pill update
+        run: |
+          set -e
+          cat .github/tmp-transfer/part-* | base64 -d > /tmp/transfer.tar.gz
+          mkdir -p /tmp/transfer
+          tar -xzf /tmp/transfer.tar.gz -C /tmp/transfer
+          git apply --check /tmp/transfer/ui.patch
+          git apply /tmp/transfer/ui.patch
+
+      - name: Run tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Install screenshot packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-tk python3-pil fonts-dejavu-core xvfb
+
+      - name: Take live Glass Pill screenshot
+        run: |
+          set -e
+          mkdir -p /tmp/xvfb-fb
+          Xvfb :99 -screen 0 1000x860x24 -ac -nolisten tcp -fbdir /tmp/xvfb-fb > /tmp/xvfb.log 2>&1 &
+          XVFB_PID=$!
+          trap 'kill $XVFB_PID 2>/dev/null || true' EXIT
+          sleep 2
+          DISPLAY=:99 python3 /tmp/transfer/tmp_shot.py
+
+      - name: Check screenshots
+        run: |
+          set -e
+          test -s docs/screenshot-glass.png
+          echo '91219f68dfabd7dca6deaffca553e7acc46eca024a04851f6ab52513589fd38f  docs/screenshot-classic.png' | sha256sum -c -
+
+      - name: Commit code and new screenshot
+        run: |
+          set -e
+          cp /tmp/transfer/readme.patch .github/readme.patch
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add boot_manager/app.py docs/screenshot-glass.png .github/readme.patch
+          git rm -r .github/tmp-transfer
+          git commit -m 'Show each system as a branded glass pill in Glass Pill style'
+          git push origin HEAD:main
+
+  publish:
+    if: ${{ inputs.phase == 'publish' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Update README and remove helper
+        env:
+          RUN_ID: ${{ inputs.run_id }}
+          ARTIFACT_ID: ${{ inputs.artifact_id }}
+          EXPIRY_LONG: ${{ inputs.expiry_long }}
+        run: |
+          set -e
+          git apply .github/readme.patch
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          path = Path('README.md')
+          text = path.read_text()
+          for key in ('RUN_ID', 'ARTIFACT_ID', 'EXPIRY_LONG'):
+              value = os.environ.get(key, '')
+              assert value, key
+              text = text.replace(f'__{key}__', value)
+          path.write_text(text)
+          PY
+          git rm .github/readme.patch .github/workflows/glass-publish.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add README.md
+          git commit -m 'Point README download link to the new Windows build'
+          git push origin HEAD:main
