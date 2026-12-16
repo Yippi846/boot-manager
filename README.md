@@ -2,7 +2,7 @@
 
 ## Download
 
-[Download BootManager.exe (Windows build)](https://github.com/Yippi846/boot-manager/actions/runs/49707287451/artifacts/16956774371)
+[Download BootManager.exe (Windows build)](https://github.com/Yippi846/boot-manager/actions/runs/49712560214/artifacts/16961015409)
 
 This link downloads `BootManager-Windows.zip` from a successful **Build Windows
 app** run. Unzip it to get `BootManager.exe`. GitHub asks you to sign in. This
@@ -15,10 +15,11 @@ artifact is kept until 16 March 2027. If it has expired, open the
 | ![Boot Manager in the Windows Classic style with sample boot data](docs/screenshot-classic.png) | ![Boot Manager in the Glass Pill style with sample boot data](docs/screenshot-glass.png) |
 
 Both images are live screenshots of the real Boot Manager window, using sample
-boot data. **Windows Classic** is the default style. Use the **Style** menu at
-the top right of the window to pick **Glass Pill** or switch back. The app
-remembers your choice. The images were taken on Linux, so the text uses the
-DejaVu Sans font instead of Windows' Segoe UI font.
+boot data. The **Glass Pill** image shows sample entries for Windows 11,
+Ubuntu, Fedora Linux, and Debian. **Windows Classic** is the default style. Use
+the **Style** menu at the top right of the window to pick **Glass Pill** or
+switch back. The app remembers your choice. The images were taken on Linux, so
+the text uses the DejaVu Sans font instead of Windows' Segoe UI font.
 
 Boot Manager is a small desktop app for Windows. It lets Ani pick which
 operating system the PC starts next, then restarts into it.
@@ -50,9 +51,15 @@ Use the **Style** menu at the top right of the window to pick a style:
 
 - **Windows Classic**: the original Boot Manager window.
 - **Glass Pill**: a black window with a tall, rounded glass-effect pill on the
-  left that holds the Boot Manager logo near the top. The same start choices
-  and buttons sit in a dark tinted, rounded panel with a thin light border and
-  light text.
+  left that holds the Boot Manager logo near the top. Start choices sit under
+  their group headings as vertical pill cards. Each card uses that system's
+  main colour, tinted into a dark glass gradient with rounded corners and a
+  thin light edge, and shows a simple logo drawn by the app. Windows, Ubuntu,
+  Fedora, Debian, Arch, Linux Mint, Manjaro, Kali, and macOS have their own
+  colours and marks. Any other system gets a neutral dark card with a gear
+  mark. The selected card gets a bright outline, a soft halo, and a check mark.
+  The same start choices and buttons sit in a dark tinted, rounded panel with a
+  thin light border and light text.
 
 Both styles have the same controls, text, and safety checks. The look is the
 only difference. Tkinter cannot blur the desktop behind the window, so
@@ -232,15 +239,18 @@ works.
 - The real Tkinter window was opened on Linux with a virtual display and sample
   boot data. `docs/screenshot-classic.png` and `docs/screenshot-glass.png` are
   live screenshots of the **Windows Classic** and **Glass Pill** styles. The
-  style switch was also used on that display: it saved the choice and kept the
-  selected start choice. No real boot setting was touched.
+  Glass Pill cards showed system logos, brand colours, selected highlight,
+  click and keyboard selection, and disabled controls while busy. Cards wrapped
+  to a second row and reflowed at a narrower window size. The style switch was
+  also used on that display: it saved the choice and kept the selected start
+  choice. No real boot setting was touched.
 - No automated test runs `bcdedit`, `shutdown`, or PyInstaller for real.
 
 ### Tested on GitHub Actions (Windows)
 
 - The **Build Windows app** workflow passed on `windows-latest` with Python
   3.12 (run
-  [49707287451](https://github.com/Yippi846/boot-manager/actions/runs/49707287451)
+  [49712560214](https://github.com/Yippi846/boot-manager/actions/runs/49712560214)
   on `main`).
 - All 55 tests passed on Windows.
 - PyInstaller built `dist/BootManager.exe`.
