@@ -1,0 +1,54 @@
+name: Temp update README links
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Update README and commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("README.md")
+          text = path.read_text(encoding="utf-8")
+          replacements = [
+              (
+                  "https://github.com/Yippi846/boot-manager/actions/runs/49675344363/artifacts/16941829883",
+                  "https://github.com/Yippi846/boot-manager/actions/runs/49693862658/artifacts/16951731757",
+              ),
+              (
+                  "artifact is kept until 15 March 2027.",
+                  "artifact is kept until 16 March 2027.",
+              ),
+              (
+                  "- The **Build Windows app** workflow passed on `windows-latest` with Python\n  3.12. Both the `main` run and the branch run succeeded (run\n  [49675344363](https://github.com/Yippi846/boot-manager/actions/runs/49675344363)\n  on `main`).",
+                  "- The **Build Windows app** workflow passed on `windows-latest` with Python\n  3.12 (run\n  [49693862658](https://github.com/Yippi846/boot-manager/actions/runs/49693862658)\n  on `main`).",
+              ),
+              (
+                  "- The artifact **BootManager-Windows** was downloaded and checked. It is a ZIP\n  with one file inside: `BootManager.exe` (11,524,824 bytes).\n- The Windows `.exe` was not opened, and no real boot setting was touched.",
+                  "- The workflow uploaded the artifact **BootManager-Windows**. It is a ZIP with one\n  file inside: `BootManager.exe`. GitHub keeps it until 16 March 2027.\n- The Windows `.exe` from this run was not opened, and no real boot setting was\n  touched.",
+              ),
+          ]
+          for old, new in replacements:
+              if old not in text:
+                  raise SystemExit(f"Missing text: {old[:60]!r}")
+              text = text.replace(old, new, 1)
+          path.write_text(text, encoding="utf-8")
+          PY
+          rm -f .github/workflows/update-readme-style.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Update download link for the new Windows build"
+          git push origin HEAD:main
