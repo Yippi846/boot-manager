@@ -39,13 +39,27 @@ ERROR = "#a4262c"
 SUCCESS = "#1d6b3a"
 
 # Glass Pill style colours. No third-party tools or images are needed at run time.
-GLASS_TEXT = "#14283c"
-GLASS_MUTED = "#49657c"
-GLASS_PANEL = "#edf5fb"
-GLASS_PANEL_LINE = "#cfe2f1"
-GLASS_SELECT = "#d6eafb"
-GLASS_HOVER = "#e8f3fc"
-GLASS_BACK_STOPS = ((0.0, "#13263f"), (0.55, "#1b4a62"), (1.0, "#287786"))
+GLASS_BLACK = "#000000"
+GLASS_TEXT = "#f1f5f9"
+GLASS_MUTED = "#b3c0d0"
+GLASS_PANEL = "#0f141b"
+GLASS_PANEL_TOP = "#151c25"
+GLASS_PANEL_BOTTOM = "#0a0d12"
+GLASS_PANEL_LINE = "#354252"
+GLASS_PANEL_INNER = "#1d2631"
+GLASS_CARD = "#090d12"
+GLASS_CARD_LINE = "#2c3845"
+GLASS_ROW = "#121922"
+GLASS_SELECT = "#1f3d60"
+GLASS_HOVER = "#1a2533"
+GLASS_PILL_TOP = "#171e28"
+GLASS_PILL_BOTTOM = "#090c11"
+GLASS_PILL_LINE = "#3d4c5e"
+GLASS_PILL_INNER = "#1c2531"
+GLASS_ACCENT = "#2563eb"
+GLASS_ACCENT_ACTIVE = "#3b82f6"
+GLASS_ERROR = "#ff9b9b"
+GLASS_OK = "#7ee0a5"
 GLASS_PILL_X1 = 18
 GLASS_PILL_X2 = 160
 GLASS_PANEL_X1 = 178
@@ -104,20 +118,8 @@ def _mix_hex(start: str, end: str, amount: float) -> str:
     return f"#{red:02x}{green:02x}{blue:02x}"
 
 
-def _gradient_color(stops: tuple[tuple[float, str], ...], amount: float) -> str:
-    amount = min(1.0, max(0.0, amount))
-    for index in range(len(stops) - 1):
-        start_at, start_color = stops[index]
-        end_at, end_color = stops[index + 1]
-        if amount <= end_at or index == len(stops) - 2:
-            span = end_at - start_at
-            local = 0.0 if span <= 0 else (amount - start_at) / span
-            return _mix_hex(start_color, end_color, local)
-    return stops[-1][1]
-
-
 def _round_rect_points(
-    x1: float, y1: float, x2: float, y2: float, radius: float, steps: int = 8
+    x1: float, y1: float, x2: float, y2: float, radius: float, steps: int = 20
 ) -> list[tuple[float, float]]:
     radius = max(0.0, min(radius, (x2 - x1) / 2, (y2 - y1) / 2))
     corners = (
@@ -197,19 +199,6 @@ def _draw_round_gradient(
         )
 
 
-def _draw_background_gradient(canvas: tk.Canvas, width: int, height: int) -> None:
-    steps = max(1, height - 1)
-    for row in range(height):
-        canvas.create_line(
-            0,
-            row + 0.5,
-            width,
-            row + 0.5,
-            fill=_gradient_color(GLASS_BACK_STOPS, row / steps),
-            width=1,
-        )
-
-
 def _asset_path(name: str) -> Path:
     frozen_root = getattr(sys, "_MEIPASS", None)
     if frozen_root:
@@ -278,6 +267,7 @@ class BootManagerApp:
         self._row_bg = CARD
         self._row_select_bg = SELECT_BG
         self._row_hover_bg = HOVER
+        self._card_bg = CARD
         self._wrap = 820
 
         self.root.title(APP_TITLE)
@@ -353,6 +343,88 @@ class BootManagerApp:
             selectforeground=[("readonly", TEXT)],
             arrowcolor=[("active", PRIMARY), ("disabled", "#9aa8b8")],
         )
+        style.configure(
+            "GlassPrimary.TButton",
+            font=("Segoe UI", 14, "bold"),
+            padding=(18, 14),
+            background=GLASS_ACCENT,
+            foreground="#ffffff",
+            borderwidth=0,
+        )
+        style.map(
+            "GlassPrimary.TButton",
+            background=[("disabled", "#243143"), ("active", GLASS_ACCENT_ACTIVE)],
+            foreground=[("disabled", "#78879a")],
+        )
+        style.configure(
+            "GlassSecondary.TButton",
+            font=("Segoe UI", 12, "bold"),
+            padding=(14, 11),
+            background="#18212c",
+            foreground="#eaf2fb",
+            borderwidth=1,
+            bordercolor="#39495b",
+            lightcolor="#39495b",
+            darkcolor="#39495b",
+        )
+        style.map(
+            "GlassSecondary.TButton",
+            background=[("disabled", "#11171f"), ("active", "#243140")],
+            foreground=[("disabled", "#697788")],
+        )
+        style.configure(
+            "GlassSmall.TButton",
+            font=("Segoe UI", 11, "bold"),
+            padding=(12, 7),
+            background="#18212c",
+            foreground="#eaf2fb",
+            borderwidth=1,
+            bordercolor="#39495b",
+            lightcolor="#39495b",
+            darkcolor="#39495b",
+        )
+        style.map(
+            "GlassSmall.TButton",
+            background=[("disabled", "#11171f"), ("active", "#243140")],
+            foreground=[("disabled", "#697788")],
+        )
+        style.configure(
+            "GlassStyle.TCombobox",
+            font=("Segoe UI", 10),
+            fieldbackground="#0b1016",
+            background="#0b1016",
+            foreground=GLASS_TEXT,
+            arrowcolor="#c7d3e1",
+            bordercolor="#3b495b",
+            lightcolor="#3b495b",
+            darkcolor="#3b495b",
+            padding=(6, 3),
+        )
+        style.map(
+            "GlassStyle.TCombobox",
+            fieldbackground=[("readonly", "#0b1016"), ("disabled", "#0d1116")],
+            foreground=[("readonly", GLASS_TEXT), ("disabled", "#6b7888")],
+            background=[("readonly", "#0b1016"), ("active", GLASS_HOVER), ("disabled", "#0d1116")],
+            selectbackground=[("readonly", "#0b1016")],
+            selectforeground=[("readonly", GLASS_TEXT)],
+            arrowcolor=[("active", "#ffffff"), ("disabled", "#5c6877")],
+        )
+        style.configure(
+            "Glass.Vertical.TScrollbar",
+            troughcolor=GLASS_CARD,
+            background="#293440",
+            bordercolor=GLASS_CARD,
+            darkcolor="#293440",
+            lightcolor="#293440",
+            arrowcolor="#94a6ba",
+            gripcount=0,
+            arrowsize=12,
+        )
+        style.map(
+            "Glass.Vertical.TScrollbar",
+            background=[("active", "#3a4a5c"), ("pressed", "#4a5d72")],
+            arrowcolor=[("active", "#dfe9f4")],
+        )
 
     def _clear_root(self) -> None:
         for child in self.root.winfo_children():
@@ -382,6 +454,7 @@ class BootManagerApp:
         self._row_bg = CARD
         self._row_select_bg = SELECT_BG
         self._row_hover_bg = HOVER
+        self._card_bg = CARD
         self._wrap = 820
 
         readiness = self.service.readiness()
@@ -399,24 +472,34 @@ class BootManagerApp:
         self._build_main(choices)
 
     def _show_message_screen(self, title: str, message: str, retry: bool) -> None:
-        outer = tk.Frame(self.root, bg=BG, padx=32, pady=28)
+        glass = self.style == STYLE_GLASS
+        bg = GLASS_BLACK if glass else BG
+        card_bg = GLASS_PANEL if glass else CARD
+        border = GLASS_PANEL_LINE if glass else BORDER
+        text = GLASS_TEXT if glass else TEXT
+        muted = GLASS_MUTED if glass else MUTED
+        combo_style = "GlassStyle.TCombobox" if glass else "Style.TCombobox"
+        primary_style = "GlassPrimary.TButton" if glass else "Primary.TButton"
+        secondary_style = "GlassSecondary.TButton" if glass else "Secondary.TButton"
+        self.root.configure(bg=bg)
+        outer = tk.Frame(self.root, bg=bg, padx=32, pady=28)
         outer.pack(fill="both", expand=True)
-        header = tk.Frame(outer, bg=BG)
+        header = tk.Frame(outer, bg=bg)
         header.pack(fill="x")
         tk.Label(
             header,
             text="Boot Manager",
             font=("Segoe UI", 26, "bold"),
-            bg=BG,
-            fg=TEXT,
+            bg=bg,
+            fg=text,
         ).pack(side="left")
-        self._build_style_picker(header, bg=BG, muted=MUTED).pack(
-            side="right", pady=(8, 0)
-        )
+        self._build_style_picker(
+            header, bg=bg, muted=muted, combo_style=combo_style
+        ).pack(side="right", pady=(8, 0))
         card = tk.Frame(
             outer,
-            bg=CARD,
-            highlightbackground=BORDER,
+            bg=card_bg,
+            highlightbackground=border,
             highlightthickness=1,
             padx=28,
             pady=24,
@@ -426,8 +509,8 @@ class BootManagerApp:
             card,
             text=title,
             font=("Segoe UI", 18, "bold"),
-            bg=CARD,
-            fg=TEXT,
+            bg=card_bg,
+            fg=text,
             wraplength=760,
             justify="left",
         ).pack(anchor="w")
@@ -435,32 +518,32 @@ class BootManagerApp:
             card,
             text=message,
             font=("Segoe UI", 12),
-            bg=CARD,
-            fg=TEXT,
+            bg=card_bg,
+            fg=text,
             wraplength=760,
             justify="left",
         ).pack(anchor="w", pady=(10, 0))
 
-        buttons = tk.Frame(outer, bg=BG)
+        buttons = tk.Frame(outer, bg=bg)
         buttons.pack(fill="x", pady=(20, 0))
         if retry:
             ttk.Button(
                 buttons,
                 text="Try again",
-                style="Primary.TButton",
+                style=primary_style,
                 command=self._start,
             ).pack(side="left")
             ttk.Button(
                 buttons,
                 text="Close",
-                style="Secondary.TButton",
+                style=secondary_style,
                 command=self.root.destroy,
             ).pack(side="left", padx=(10, 0))
         else:
             ttk.Button(
                 buttons,
                 text="Close",
-                style="Primary.TButton",
+                style=primary_style,
                 command=self.root.destroy,
             ).pack(fill="x")
 
@@ -476,6 +559,7 @@ class BootManagerApp:
         self._row_bg = CARD
         self._row_select_bg = SELECT_BG
         self._row_hover_bg = HOVER
+        self._card_bg = CARD
         self._wrap = 820
         outer = tk.Frame(self.root, bg=BG, padx=28, pady=20)
         outer.pack(fill="both", expand=True)
@@ -586,7 +670,14 @@ class BootManagerApp:
 
         self._refresh_choices(choices)
 
-    def _build_style_picker(self, parent: tk.Misc, *, bg: str, muted: str) -> tk.Frame:
+    def _build_style_picker(
+        self,
+        parent: tk.Misc,
+        *,
+        bg: str,
+        muted: str,
+        combo_style: str = "Style.TCombobox",
+    ) -> tk.Frame:
         holder = tk.Frame(parent, bg=bg)
         tk.Label(
             holder,
@@ -601,7 +692,7 @@ class BootManagerApp:
             values=[STYLE_LABELS[STYLE_CLASSIC], STYLE_LABELS[STYLE_GLASS]],
             state="readonly",
             width=15,
-            style="Style.TCombobox",
+            style=combo_style,
             font=("Segoe UI", 10),
         )
         combo.pack(side="left")
@@ -644,14 +735,15 @@ class BootManagerApp:
         self._text = GLASS_TEXT
         self._muted = GLASS_MUTED
         self._panel_bg = GLASS_PANEL
-        self._row_bg = CARD
+        self._row_bg = GLASS_ROW
         self._row_select_bg = GLASS_SELECT
         self._row_hover_bg = GLASS_HOVER
+        self._card_bg = GLASS_CARD
         self._wrap = 650
-        self.root.configure(bg=GLASS_BACK_STOPS[-1][1])
+        self.root.configure(bg=GLASS_BLACK)
 
         canvas = tk.Canvas(
-            self.root, bg=GLASS_BACK_STOPS[-1][1], highlightthickness=0, bd=0
+            self.root, bg=GLASS_BLACK, highlightthickness=0, bd=0
         )
         canvas.place(x=0, y=0, relwidth=1, relheight=1)
         self._glass_canvas = canvas
@@ -668,9 +760,12 @@ class BootManagerApp:
             bg=GLASS_PANEL,
             fg=GLASS_TEXT,
         ).pack(side="left")
-        self._build_style_picker(header, bg=GLASS_PANEL, muted=GLASS_MUTED).pack(
-            side="right", pady=(8, 0)
-        )
+        self._build_style_picker(
+            header,
+            bg=GLASS_PANEL,
+            muted=GLASS_MUTED,
+            combo_style="GlassStyle.TCombobox",
+        ).pack(side="right", pady=(8, 0))
         tk.Label(
             content,
             text="Choose what to start the PC next.",
@@ -703,7 +798,7 @@ class BootManagerApp:
         self.add_btn = ttk.Button(
             list_header,
             text="Add my own",
-            style="Small.TButton",
+            style="GlassSmall.TButton",
             command=self._open_add_dialog,
         )
         self.add_btn.pack(side="right")
@@ -711,20 +806,27 @@ class BootManagerApp:
         list_shell = tk.Frame(content, bg=GLASS_PANEL)
         list_shell.pack(fill="both", expand=True, pady=(6, 8))
         card_canvas = tk.Canvas(
-            list_shell, bg=GLASS_PANEL, highlightthickness=0, bd=0, height=280
+            list_shell, bg=GLASS_CARD, highlightthickness=0, bd=0, height=260
         )
         card_canvas.place(x=0, y=0, relwidth=1, relheight=1)
         self._list_card_canvas = card_canvas
         card_canvas.bind("<Configure>", self._draw_glass_list_card)
-        holder = tk.Frame(list_shell, bg=CARD)
+        holder = tk.Frame(list_shell, bg=GLASS_CARD)
         holder.pack(fill="both", expand=True, padx=11, pady=9)
-        canvas_list = tk.Canvas(holder, bg=CARD, highlightthickness=0, height=250)
-        scrollbar = ttk.Scrollbar(holder, orient="vertical", command=canvas_list.yview)
+        canvas_list = tk.Canvas(
+            holder, bg=GLASS_CARD, highlightthickness=0, height=236
+        )
+        scrollbar = ttk.Scrollbar(
+            holder,
+            orient="vertical",
+            command=canvas_list.yview,
+            style="Glass.Vertical.TScrollbar",
+        )
         canvas_list.configure(yscrollcommand=scrollbar.set)
         canvas_list.pack(side="left", fill="both", expand=True, padx=(4, 0), pady=2)
         scrollbar.pack(side="right", fill="y", padx=(0, 2), pady=2)
 
-        self.choices_frame = tk.Frame(canvas_list, bg=CARD)
+        self.choices_frame = tk.Frame(canvas_list, bg=GLASS_CARD)
         window_id = canvas_list.create_window(
             (0, 0), window=self.choices_frame, anchor="nw"
         )
@@ -756,7 +858,7 @@ class BootManagerApp:
         self.primary_btn = ttk.Button(
             content,
             text="Use this and restart",
-            style="Primary.TButton",
+            style="GlassPrimary.TButton",
             command=self._use_selected,
             state="disabled",
         )
@@ -832,28 +934,43 @@ class BootManagerApp:
         if canvas is None:
             return
         canvas.delete("all")
-        _draw_background_gradient(canvas, width, height)
 
         pill_x1 = GLASS_PILL_X1
         pill_x2 = GLASS_PILL_X2
         pill_y1 = GLASS_PANEL_MARGIN
         pill_y2 = height - GLASS_PANEL_MARGIN
         pill_radius = (pill_x2 - pill_x1) / 2
-        _draw_round_rect(
-            canvas, pill_x1 + 4, pill_y1 + 5, pill_x2 + 4, pill_y2 + 5,
-            pill_radius, fill="#091a2a"
-        )
-        _draw_round_rect(
-            canvas, pill_x1 - 2, pill_y1 - 2, pill_x2 + 2, pill_y2 + 2,
-            pill_radius + 2, fill="#6aa9c4"
-        )
         _draw_round_gradient(
             canvas, pill_x1, pill_y1, pill_x2, pill_y2, pill_radius,
-            "#f5fbff", "#9bcae4", outline="#ffffff", width=2
+            GLASS_PILL_TOP, GLASS_PILL_BOTTOM
+        )
+
+        cx = (pill_x1 + pill_x2) / 2
+        logo_top = pill_y1 + 30
+        logo_cy = logo_top + LOGO_SIZE / 2
+        for step in range(24):
+            amount = step / 23
+            glow_radius = 68 - 20 * amount
+            canvas.create_oval(
+                cx - glow_radius,
+                logo_cy - glow_radius,
+                cx + glow_radius,
+                logo_cy + glow_radius,
+                fill=_mix_hex("#151c25", "#225377", amount),
+                outline="",
+            )
+
+        _draw_round_rect(
+            canvas, pill_x1, pill_y1, pill_x2, pill_y2, pill_radius,
+            outline=GLASS_PILL_LINE, width=1
         )
         _draw_round_rect(
-            canvas, pill_x1 + 5, pill_y1 + 5, pill_x2 - 5, pill_y2 - 5,
-            pill_radius - 5, outline="#f1faff", width=1
+            canvas, pill_x1 + 2, pill_y1 + 2, pill_x2 - 2, pill_y2 - 2,
+            pill_radius - 2, outline=GLASS_PILL_INNER, width=1
+        )
+        canvas.create_line(
+            cx - 24, pill_y1 + 10, cx + 24, pill_y1 + 10,
+            fill="#364659", width=2, capstyle=tk.ROUND
         )
 
         panel_x1 = GLASS_PANEL_X1
@@ -861,25 +978,23 @@ class BootManagerApp:
         panel_x2 = width - GLASS_PANEL_MARGIN
         panel_y2 = height - GLASS_PANEL_MARGIN
         radius = GLASS_PANEL_RADIUS
-        _draw_round_rect(
-            canvas, panel_x1 + 5, panel_y1 + 6, panel_x2 + 5, panel_y2 + 6,
-            radius, fill="#091c2c"
-        )
-        _draw_round_rect(
-            canvas, panel_x1 - 2, panel_y1 - 2, panel_x2 + 2, panel_y2 + 2,
-            radius + 2, fill="#7fb6cf"
+        _draw_round_gradient(
+            canvas, panel_x1, panel_y1, panel_x2, panel_y2, radius,
+            GLASS_PANEL_TOP, GLASS_PANEL_BOTTOM
         )
         _draw_round_rect(
             canvas, panel_x1, panel_y1, panel_x2, panel_y2, radius,
-            fill=GLASS_PANEL, outline="#ffffff", width=2
+            outline=GLASS_PANEL_LINE, width=1
         )
         _draw_round_rect(
-            canvas, panel_x1 + 5, panel_y1 + 5, panel_x2 - 5, panel_y2 - 5,
-            radius - 5, outline=GLASS_PANEL_LINE, width=1
+            canvas, panel_x1 + 2, panel_y1 + 2, panel_x2 - 2, panel_y2 - 2,
+            radius - 2, outline=GLASS_PANEL_INNER, width=1
+        )
+        canvas.create_line(
+            panel_x1 + radius, panel_y1 + 1, panel_x2 - radius, panel_y1 + 1,
+            fill="#46586e", width=1
         )
 
-        cx = (pill_x1 + pill_x2) / 2
-        logo_top = pill_y1 + 30
         if self._logo_image is None:
             self._load_logo()
         if self._logo_image is not None:
@@ -888,28 +1003,28 @@ class BootManagerApp:
             self._draw_logo_fallback(canvas, cx, logo_top)
         canvas.create_text(
             cx, logo_top + LOGO_SIZE + 18, text="Boot\nManager",
-            font=("Segoe UI", 13, "bold"), fill="#173955", justify="center"
+            font=("Segoe UI", 13, "bold"), fill="#edf3f9", justify="center"
         )
         divider_y = logo_top + LOGO_SIZE + 72
         canvas.create_line(
-            cx - 26, divider_y, cx + 26, divider_y, fill="#ffffff", width=2
+            cx - 26, divider_y, cx + 26, divider_y, fill="#384759", width=1
         )
         canvas.create_text(
             cx, divider_y + 26, text="Next start\nhelper",
-            font=("Segoe UI", 9), fill="#2d5875", justify="center"
+            font=("Segoe UI", 9), fill="#93a5b9", justify="center"
         )
         chip_y = pill_y2 - 98
         _draw_round_rect(
             canvas, cx - 30, chip_y, cx + 30, chip_y + 26, 13,
-            fill="#eef9ff", outline="#ffffff", width=1
+            fill="#18232f", outline="#3d4e62", width=1
         )
         canvas.create_text(
             cx, chip_y + 13, text="UEFI", font=("Segoe UI", 9, "bold"),
-            fill="#1b5476"
+            fill="#cfe0f2"
         )
         dots_y = pill_y2 - 44
         for index, offset in enumerate((-16, 0, 16)):
-            dot_fill = "#ffffff" if index == 1 else "#d2eaf7"
+            dot_fill = "#e6f0fa" if index == 1 else "#52657a"
             canvas.create_oval(
                 cx + offset - 3, dots_y - 3, cx + offset + 3, dots_y + 3,
                 fill=dot_fill, outline=""
@@ -948,8 +1063,12 @@ class BootManagerApp:
             return
         canvas.delete("card")
         _draw_round_rect(
-            canvas, 1, 1, width - 2, height - 2, 20, fill=CARD,
-            outline="#b9d3e7", width=1, tags=("card",)
+            canvas, 1, 1, width - 2, height - 2, 20, fill=GLASS_CARD,
+            outline=GLASS_CARD_LINE, width=1, tags=("card",)
+        )
+        _draw_round_rect(
+            canvas, 2, 2, width - 3, height - 3, 19, outline="#141c25",
+            width=1, tags=("card",)
         )
 
     def _add_group(self, title: str, items: list[BootChoice], empty_text: str) -> None:
@@ -958,7 +1077,7 @@ class BootManagerApp:
             self.choices_frame,
             text=title,
             font=("Segoe UI", 14, "bold"),
-            bg=CARD,
+            bg=self._card_bg,
             fg=self._text,
         ).pack(anchor="w", padx=10, pady=(12, 4))
         if not items:
@@ -966,7 +1085,7 @@ class BootManagerApp:
                 self.choices_frame,
                 text=empty_text,
                 font=("Segoe UI", 11),
-                bg=CARD,
+                bg=self._card_bg,
                 fg=self._muted,
             ).pack(anchor="w", padx=14, pady=(0, 8))
             return
@@ -1079,7 +1198,13 @@ class BootManagerApp:
     def _set_status(self, text: str, *, error: bool = False, ok: bool = False) -> None:
         if self.status_label is None:
             return
-        color = ERROR if error else SUCCESS if ok else self._muted
+        glass = self.style == STYLE_GLASS
+        if error:
+            color = GLASS_ERROR if glass else ERROR
+        elif ok:
+            color = GLASS_OK if glass else SUCCESS
+        else:
+            color = self._muted
         self.status_label.configure(text=text, fg=color)
 
     def _update_buttons(self) -> None:
