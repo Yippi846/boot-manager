@@ -2,7 +2,7 @@
 
 ## Download
 
-[Download BootManager.exe (Windows build)](https://github.com/Yippi846/boot-manager/actions/runs/49693862658/artifacts/16951731757)
+[Download BootManager.exe (Windows build)](https://github.com/Yippi846/boot-manager/actions/runs/49707287451/artifacts/16956774371)
 
 This link downloads `BootManager-Windows.zip` from a successful **Build Windows
 app** run. Unzip it to get `BootManager.exe`. GitHub asks you to sign in. This
@@ -49,14 +49,15 @@ For example, a normal Windows + Ubuntu dual-boot PC will show Windows 11 under
 Use the **Style** menu at the top right of the window to pick a style:
 
 - **Windows Classic**: the original Boot Manager window.
-- **Glass Pill**: a tall rounded glass-effect pill on the left holds the Boot
-  Manager logo near the top. The same start choices and buttons sit in a
-  tinted, rounded panel with a thin light border.
+- **Glass Pill**: a black window with a tall, rounded glass-effect pill on the
+  left that holds the Boot Manager logo near the top. The same start choices
+  and buttons sit in a dark tinted, rounded panel with a thin light border and
+  light text.
 
 Both styles have the same controls, text, and safety checks. The look is the
 only difference. Tkinter cannot blur the desktop behind the window, so
-**Glass Pill** uses soft colours, gradients, and layered shapes to look like
-frosted glass.
+**Glass Pill** uses a pure black background, dark tints, soft gradients, light
+edges, and layered shapes to look like glass on black.
 
 Boot Manager saves the style in its own settings file:
 `%APPDATA%\BootManager\settings.json`. This is not in the ProgramData backups.
@@ -239,7 +240,7 @@ works.
 
 - The **Build Windows app** workflow passed on `windows-latest` with Python
   3.12 (run
-  [49693862658](https://github.com/Yippi846/boot-manager/actions/runs/49693862658)
+  [49707287451](https://github.com/Yippi846/boot-manager/actions/runs/49707287451)
   on `main`).
 - All 55 tests passed on Windows.
 - PyInstaller built `dist/BootManager.exe`.
