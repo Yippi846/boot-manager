@@ -2,11 +2,11 @@
 
 ## Download
 
-[Download BootManager.exe (Windows build)](https://github.com/Yippi846/boot-manager/actions/runs/49675344363/artifacts/16941829883)
+[Download BootManager.exe (Windows build)](https://github.com/Yippi846/boot-manager/actions/runs/49693862658/artifacts/16951731757)
 
 This link downloads `BootManager-Windows.zip` from a successful **Build Windows
 app** run. Unzip it to get `BootManager.exe`. GitHub asks you to sign in. This
-artifact is kept until 15 March 2027. If it has expired, open the
+artifact is kept until 16 March 2027. If it has expired, open the
 [Actions page](https://github.com/Yippi846/boot-manager/actions) and download
 **BootManager-Windows** from the newest successful run.
 
@@ -238,14 +238,15 @@ works.
 ### Tested on GitHub Actions (Windows)
 
 - The **Build Windows app** workflow passed on `windows-latest` with Python
-  3.12. Both the `main` run and the branch run succeeded (run
-  [49675344363](https://github.com/Yippi846/boot-manager/actions/runs/49675344363)
+  3.12 (run
+  [49693862658](https://github.com/Yippi846/boot-manager/actions/runs/49693862658)
   on `main`).
 - All 55 tests passed on Windows.
 - PyInstaller built `dist/BootManager.exe`.
-- The artifact **BootManager-Windows** was downloaded and checked. It is a ZIP
-  with one file inside: `BootManager.exe` (11,524,824 bytes).
-- The Windows `.exe` was not opened, and no real boot setting was touched.
+- The workflow uploaded the artifact **BootManager-Windows**. It is a ZIP with one
+  file inside: `BootManager.exe`. GitHub keeps it until 16 March 2027.
+- The Windows `.exe` from this run was not opened, and no real boot setting was
+  touched.
 
 ### Not tested: Ani must try these on ROG
 
