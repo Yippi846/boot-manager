@@ -10,6 +10,12 @@ artifact is kept until 15 March 2027. If it has expired, open the
 [Actions page](https://github.com/Yippi846/boot-manager/actions) and download
 **BootManager-Windows** from the newest successful run.
 
+![Boot Manager window with sample boot data](docs/screenshot.png)
+
+This is a live screenshot of the real Boot Manager window, using sample boot
+data. It was taken on Linux, so the text uses the DejaVu Sans font instead of
+Windows' Segoe UI font.
+
 Boot Manager is a small desktop app for Windows. It lets Ani pick which
 operating system the PC starts next, then restarts into it.
 
@@ -196,6 +202,9 @@ works.
     or changes a boot entry.
   - A corrupt or incomplete backup is ignored. A captured list cannot be used to
     smuggle extra command text.
+- The real Tkinter window was opened on Linux with a virtual display and sample
+  boot data. `docs/screenshot.png` is a live screenshot of that window. No real
+  boot setting was touched.
 - No automated test runs `bcdedit`, `shutdown`, or PyInstaller for real.
 
 ### Tested on GitHub Actions (Windows)
@@ -208,14 +217,14 @@ works.
 - PyInstaller built `dist/BootManager.exe`.
 - The artifact **BootManager-Windows** was downloaded and checked. It is a ZIP
   with one file inside: `BootManager.exe` (11,524,824 bytes).
-- The app window was not opened, and no real boot setting was touched.
+- The Windows `.exe` was not opened, and no real boot setting was touched.
 
 ### Not tested: Ani must try these on ROG
 
 These need a real Windows PC and cannot be checked in the cloud:
 
-- Opening `BootManager.exe` and viewing the window. The window has not been
-  viewed.
+- Opening `BootManager.exe` on Windows and viewing the window there. The Linux
+  screenshot shows the same window code with sample data, using a Linux font.
 - Reading the real ROG boot list and showing Windows 11 and Linux in the right
   groups.
 - Refusing to run without administrator rights, and refusing on a PC that does
