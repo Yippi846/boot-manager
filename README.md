@@ -2,11 +2,11 @@
 
 ## Download
 
-[Download BootManager.exe (Windows build)](https://github.com/Yippi846/boot-manager/actions/runs/49712560214/artifacts/16961015409)
+[Download BootManager.exe (Windows build)](https://github.com/Yippi846/boot-manager/actions/runs/50031861409/artifacts/17103899646)
 
 This link downloads `BootManager-Windows.zip` from a successful **Build Windows
 app** run. Unzip it to get `BootManager.exe`. GitHub asks you to sign in. This
-artifact is kept until 16 March 2027. If it has expired, open the
+artifact is kept until 17 March 2027. If it has expired, open the
 [Actions page](https://github.com/Yippi846/boot-manager/actions) and download
 **BootManager-Windows** from the newest successful run.
 
@@ -50,21 +50,17 @@ For example, a normal Windows + Ubuntu dual-boot PC will show Windows 11 under
 Use the **Style** menu at the top right of the window to pick a style:
 
 - **Windows Classic**: the original Boot Manager window.
-- **Glass Pill**: a black window with a tall, rounded glass-effect pill on the
-  left that holds the Boot Manager logo near the top. Start choices sit under
-  their group headings as vertical pill cards. Each card uses that system's
-  main colour, tinted into a dark glass gradient with rounded corners and a
-  thin light edge, and shows a simple logo drawn by the app. Windows, Ubuntu,
-  Fedora, Debian, Arch, Linux Mint, Manjaro, Kali, and macOS have their own
-  colours and marks. Any other system gets a neutral dark card with a gear
-  mark. The selected card gets a bright outline, a soft halo, and a check mark.
-  The same start choices and buttons sit in a dark tinted, rounded panel with a
-  thin light border and light text.
+- **Glass Pill**: a pure black window with a lot of empty space. Start choices
+  sit under their group headings as flat, solid brand-colour cards with small
+  rounded corners. Each card shows a simple logo drawn by the app and the
+  system name in plain text. Windows, Ubuntu, Fedora, Debian, Arch, Linux Mint,
+  Manjaro, Kali, and macOS have their own colours and marks. Any other system
+  gets a neutral dark card with a gear mark. The selected card has a thin white
+  outline. Buttons and labels are plain, with no decoration.
 
 Both styles have the same controls, text, and safety checks. The look is the
-only difference. Tkinter cannot blur the desktop behind the window, so
-**Glass Pill** uses a pure black background, dark tints, soft gradients, light
-edges, and layered shapes to look like glass on black.
+only difference. The Glass Pill style uses flat colour, simple shapes, and a
+pure black background.
 
 Boot Manager saves the style in its own settings file:
 `%APPDATA%\BootManager\settings.json`. This is not in the ProgramData backups.
@@ -239,23 +235,23 @@ works.
 - The real Tkinter window was opened on Linux with a virtual display and sample
   boot data. `docs/screenshot-classic.png` and `docs/screenshot-glass.png` are
   live screenshots of the **Windows Classic** and **Glass Pill** styles. The
-  Glass Pill cards showed system logos, brand colours, selected highlight,
-  click and keyboard selection, and disabled controls while busy. Cards wrapped
-  to a second row and reflowed at a narrower window size. The style switch was
-  also used on that display: it saved the choice and kept the selected start
-  choice. No real boot setting was touched.
+  Glass Pill cards showed flat brand colours, simple logos, plain text, the
+  white selected outline, click and keyboard selection, and disabled controls
+  while busy. Cards wrapped to a second row and reflowed at a narrower window
+  size. The style switch was also used on that display: it saved the choice and
+  kept the selected start choice. No real boot setting was touched.
 - No automated test runs `bcdedit`, `shutdown`, or PyInstaller for real.
 
 ### Tested on GitHub Actions (Windows)
 
 - The **Build Windows app** workflow passed on `windows-latest` with Python
   3.12 (run
-  [49712560214](https://github.com/Yippi846/boot-manager/actions/runs/49712560214)
+  [50031861409](https://github.com/Yippi846/boot-manager/actions/runs/50031861409)
   on `main`).
 - All 55 tests passed on Windows.
 - PyInstaller built `dist/BootManager.exe`.
 - The workflow uploaded the artifact **BootManager-Windows**. It is a ZIP with one
-  file inside: `BootManager.exe`. GitHub keeps it until 16 March 2027.
+  file inside: `BootManager.exe`. GitHub keeps it until 17 March 2027.
 - The Windows `.exe` from this run was not opened, and no real boot setting was
   touched.
 
