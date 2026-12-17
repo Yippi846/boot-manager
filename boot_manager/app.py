@@ -5,8 +5,7 @@ from __future__ import annotations
 import ctypes
 import math
 import os
-import sys
-from pathlib import Path
+from typing import Callable
 
 try:
     import tkinter as tk
@@ -38,34 +37,16 @@ HOVER = "#eaf2fb"
 ERROR = "#a4262c"
 SUCCESS = "#1d6b3a"
 
-# Glass Pill style colours. No third-party tools or images are needed at run time.
+# Glass Pill style colours. Flat, minimal, and drawn with Tkinter only.
 GLASS_BLACK = "#000000"
-GLASS_TEXT = "#f1f5f9"
-GLASS_MUTED = "#b3c0d0"
-GLASS_PANEL = "#0f141b"
-GLASS_PANEL_TOP = "#151c25"
-GLASS_PANEL_BOTTOM = "#0a0d12"
-GLASS_PANEL_LINE = "#354252"
-GLASS_PANEL_INNER = "#1d2631"
-GLASS_CARD = "#090d12"
-GLASS_CARD_LINE = "#2c3845"
-GLASS_ROW = "#121922"
-GLASS_SELECT = "#1f3d60"
-GLASS_HOVER = "#1a2533"
-GLASS_PILL_TOP = "#171e28"
-GLASS_PILL_BOTTOM = "#090c11"
-GLASS_PILL_LINE = "#3d4c5e"
-GLASS_PILL_INNER = "#1c2531"
-GLASS_ACCENT = "#2563eb"
-GLASS_ACCENT_ACTIVE = "#3b82f6"
-GLASS_ERROR = "#ff9b9b"
+GLASS_TEXT = "#f5f5f5"
+GLASS_MUTED = "#9a9a9a"
+GLASS_SURFACE = "#0d0d0d"
+GLASS_LINE = "#262626"
+GLASS_ACCENT = "#f5f5f5"
+GLASS_ACCENT_ACTIVE = "#ffffff"
+GLASS_ERROR = "#ff8a8a"
 GLASS_OK = "#7ee0a5"
-GLASS_PILL_X1 = 18
-GLASS_PILL_X2 = 160
-GLASS_PANEL_X1 = 178
-GLASS_PANEL_MARGIN = 18
-GLASS_PANEL_RADIUS = 36
-LOGO_SIZE = 96
 
 # Brand colours for the operating system pills. Logos are drawn with code.
 OS_BRAND_COLORS = {
@@ -80,12 +61,23 @@ OS_BRAND_COLORS = {
     "macos": "#9AA5B1",
     "unknown": "#3B4757",
 }
-PILL_CARD_WIDTH = 122
-PILL_CARD_HEIGHT = 132
-PILL_CARD_INSET = 4
-PILL_CARD_RADIUS = 30
-PILL_LOGO_CENTER_Y = 40
-PILL_LOGO_RADIUS = 21
+OS_BRAND_INK = {
+    "windows": "#ffffff",
+    "ubuntu": "#ffffff",
+    "fedora": "#0b1117",
+    "debian": "#ffffff",
+    "arch": "#ffffff",
+    "mint": "#101a0a",
+    "manjaro": "#08170d",
+    "kali": "#ffffff",
+    "macos": "#12161a",
+    "unknown": "#ffffff",
+}
+PILL_CARD_WIDTH = 132
+PILL_CARD_HEIGHT = 112
+PILL_CARD_INSET = 2
+PILL_CARD_RADIUS = 14
+PILL_LOGO_CENTER_Y = 39
 
 _MONTHS = (
     "Jan",
@@ -120,22 +112,6 @@ def _choice_label(choice: BootChoice) -> str:
 
 def _target_label(entry: BootEntry) -> str:
     return f"{entry.name} - {entry.family.label}"
-
-
-def _hex_to_rgb(color: str) -> tuple[int, int, int]:
-    value = color.lstrip("#")
-    return int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16)
-
-
-def _mix_hex(start: str, end: str, amount: float) -> str:
-    amount = min(1.0, max(0.0, amount))
-    start_rgb = _hex_to_rgb(start)
-    end_rgb = _hex_to_rgb(end)
-    red, green, blue = (
-        round(start_rgb[index] + (end_rgb[index] - start_rgb[index]) * amount)
-        for index in range(3)
-    )
-    return f"#{red:02x}{green:02x}{blue:02x}"
 
 
 def _round_rect_points(
@@ -176,56 +152,6 @@ def _draw_round_rect(
         width=width,
         tags=tags,
     )
-
-
-def _draw_round_gradient(
-    canvas: tk.Canvas,
-    x1: float,
-    y1: float,
-    x2: float,
-    y2: float,
-    radius: float,
-    top_color: str,
-    bottom_color: str,
-    *,
-    outline: str = "",
-    width: int = 1,
-    tags: tuple[str, ...] = (),
-) -> None:
-    radius = max(0.0, min(radius, (x2 - x1) / 2, (y2 - y1) / 2))
-    height = max(1.0, y2 - y1)
-    for row in range(int(round(y1)), int(round(y2)) + 1):
-        amount = (row - y1) / height
-        if row < y1 + radius:
-            offset = (y1 + radius) - row
-            inset = radius - math.sqrt(max(0.0, radius * radius - offset * offset))
-        elif row > y2 - radius:
-            offset = row - (y2 - radius)
-            inset = radius - math.sqrt(max(0.0, radius * radius - offset * offset))
-        else:
-            inset = 0.0
-        canvas.create_line(
-            x1 + inset,
-            row + 0.5,
-            x2 - inset,
-            row + 0.5,
-            fill=_mix_hex(top_color, bottom_color, amount),
-            width=1,
-            tags=tags,
-        )
-    if outline:
-        _draw_round_rect(
-            canvas, x1, y1, x2, y2, radius, outline=outline, width=width, tags=tags
-        )
-
-
-def _asset_path(name: str) -> Path:
-    frozen_root = getattr(sys, "_MEIPASS", None)
-    if frozen_root:
-        candidate = Path(frozen_root) / "boot_manager" / "assets" / name
-        if candidate.is_file():
-            return candidate
-    return Path(__file__).resolve().parent / "assets" / name
 
 
 def center_dialog(window: tk.Toplevel, parent: tk.Misc, width: int, height: int | None = None) -> None:
@@ -301,9 +227,14 @@ def _wrap_pill_label(text: str, limit: int = 12) -> list[str]:
 
 
 def _draw_os_logo(
-    canvas: tk.Canvas, brand: str, cx: float, cy: float, badge_fill: str
+    canvas: tk.Canvas,
+    brand: str,
+    cx: float,
+    cy: float,
+    ink: str,
+    background: str,
 ) -> None:
-    white = "#ffffff"
+    white = ink
     if brand == "windows":
         for x1, x2, y1, y2 in (
             (-15, -2, -15, -2),
@@ -452,7 +383,7 @@ def _draw_os_logo(
         points.extend((cx + radius * math.cos(angle), cy + radius * math.sin(angle)))
     canvas.create_polygon(points, fill=white, outline=white)
     canvas.create_oval(
-        cx - 5, cy - 5, cx + 5, cy + 5, fill=badge_fill, outline=badge_fill,
+        cx - 5, cy - 5, cx + 5, cy + 5, fill=background, outline=background,
     )
 
 
@@ -532,11 +463,7 @@ class OsPillCard(tk.Canvas):
         width = self.WIDTH
         height = self.HEIGHT
         brand = OS_BRAND_COLORS.get(self.brand_key, OS_BRAND_COLORS["unknown"])
-        top = _mix_hex(brand, "#0f141b", 0.28)
-        bottom = _mix_hex(brand, "#05070a", 0.70)
-        if self.hover and not self.busy:
-            top = _mix_hex(top, "#ffffff", 0.07)
-            bottom = _mix_hex(bottom, "#ffffff", 0.05)
+        ink = OS_BRAND_INK.get(self.brand_key, "#ffffff")
         inset = PILL_CARD_INSET
         radius = PILL_CARD_RADIUS
         x1 = inset
@@ -544,64 +471,31 @@ class OsPillCard(tk.Canvas):
         x2 = width - inset
         y2 = height - inset
         if self.selected:
-            _draw_round_rect(
-                self, 0.5, 0.5, width - 0.5, height - 0.5, radius + 3,
-                fill=_mix_hex(brand, "#ffffff", 0.42), outline="",
-            )
-        _draw_round_gradient(self, x1, y1, x2, y2, radius, top, bottom)
-        if self.selected:
             border = "#ffffff"
             border_width = 2
         elif self.hover or self._focused:
             border = "#ffffff"
-            border_width = 2
-        else:
-            border = _mix_hex(brand, "#ffffff", 0.62)
             border_width = 1
+        else:
+            border = ""
+            border_width = 0
         _draw_round_rect(
-            self, x1, y1, x2, y2, radius, outline=border, width=border_width,
+            self, x1, y1, x2, y2, radius,
+            fill=brand, outline=border, width=border_width,
         )
-        _draw_round_rect(
-            self, x1 + 2.5, y1 + 2.5, x2 - 2.5, y2 - 2.5, radius - 3,
-            outline=_mix_hex(top, "#ffffff", 0.24), width=1,
-        )
-        self.create_line(
-            x1 + radius - 4, y1 + 2, x2 - radius + 4, y1 + 2,
-            fill=_mix_hex(top, "#ffffff", 0.5), width=1,
-        )
-
         cx = width / 2
-        logo_cy = PILL_LOGO_CENTER_Y
-        logo_r = PILL_LOGO_RADIUS
-        badge_fill = _mix_hex(top, "#ffffff", 0.12)
-        self.create_oval(
-            cx - logo_r, logo_cy - logo_r, cx + logo_r, logo_cy + logo_r,
-            fill=badge_fill, outline=_mix_hex(top, "#ffffff", 0.45), width=1,
+        _draw_os_logo(
+            self, self.brand_key, cx, PILL_LOGO_CENTER_Y, ink, brand
         )
-        _draw_os_logo(self, self.brand_key, cx, logo_cy, badge_fill)
-
-        lines = _wrap_pill_label(_choice_label(self.choice))
-        line_height = 14
-        last_y = y2 - 22
+        lines = _wrap_pill_label(self.choice.name, limit=16)
+        line_height = 15
+        last_y = y2 - 20
         first_y = last_y - (len(lines) - 1) * line_height
         for index, line in enumerate(lines):
             self.create_text(
                 cx, first_y + index * line_height, text=line,
-                font=("Segoe UI", 10, "bold"), fill="#ffffff",
+                font=("Segoe UI", 10), fill=ink,
                 justify="center", anchor="center",
-            )
-
-        if self.selected:
-            bx = x2 - 17
-            by = y1 + 17
-            self.create_oval(
-                bx - 8.5, by - 8.5, bx + 8.5, by + 8.5,
-                fill="#ffffff", outline=_mix_hex(brand, "#05070a", 0.35), width=1,
-            )
-            self.create_line(
-                bx - 4, by, bx - 1, by + 4, bx + 5, by - 4,
-                fill=_mix_hex(brand, "#05070a", 0.55), width=2,
-                capstyle=tk.ROUND, joinstyle=tk.ROUND,
             )
 
 
@@ -635,10 +529,7 @@ class BootManagerApp:
         self.add_btn: ttk.Button | None = None
         self.restore_btn: ttk.Button | None = None
         self.style_combo: ttk.Combobox | None = None
-        self._glass_canvas: tk.Canvas | None = None
-        self._glass_content: tk.Frame | None = None
-        self._list_card_canvas: tk.Canvas | None = None
-        self._logo_image: tk.PhotoImage | None = None
+        self._glass_scrollbar: ttk.Scrollbar | None = None
         self._text = TEXT
         self._muted = MUTED
         self._panel_bg = BG
@@ -723,85 +614,110 @@ class BootManagerApp:
         )
         style.configure(
             "GlassPrimary.TButton",
-            font=("Segoe UI", 14, "bold"),
-            padding=(18, 14),
+            font=("Segoe UI", 12, "bold"),
+            padding=(20, 12),
             background=GLASS_ACCENT,
-            foreground="#ffffff",
+            foreground="#000000",
             borderwidth=0,
+            bordercolor=GLASS_ACCENT,
+            lightcolor=GLASS_ACCENT,
+            darkcolor=GLASS_ACCENT,
+            focuscolor=GLASS_ACCENT,
+            relief="flat",
         )
         style.map(
             "GlassPrimary.TButton",
-            background=[("disabled", "#243143"), ("active", GLASS_ACCENT_ACTIVE)],
-            foreground=[("disabled", "#78879a")],
+            background=[
+                ("disabled", "#1f1f1f"),
+                ("pressed", "#d4d4d4"),
+                ("active", GLASS_ACCENT_ACTIVE),
+            ],
+            foreground=[("disabled", "#666666")],
         )
         style.configure(
             "GlassSecondary.TButton",
-            font=("Segoe UI", 12, "bold"),
-            padding=(14, 11),
-            background="#18212c",
-            foreground="#eaf2fb",
+            font=("Segoe UI", 11),
+            padding=(14, 10),
+            background=GLASS_BLACK,
+            foreground="#e5e5e5",
             borderwidth=1,
-            bordercolor="#39495b",
-            lightcolor="#39495b",
-            darkcolor="#39495b",
+            bordercolor=GLASS_LINE,
+            lightcolor=GLASS_LINE,
+            darkcolor=GLASS_LINE,
+            focuscolor=GLASS_BLACK,
+            relief="flat",
         )
         style.map(
             "GlassSecondary.TButton",
-            background=[("disabled", "#11171f"), ("active", "#243140")],
-            foreground=[("disabled", "#697788")],
+            background=[
+                ("disabled", GLASS_BLACK),
+                ("pressed", "#1f1f1f"),
+                ("active", "#151515"),
+            ],
+            foreground=[("disabled", "#555555")],
         )
         style.configure(
             "GlassSmall.TButton",
-            font=("Segoe UI", 11, "bold"),
-            padding=(12, 7),
-            background="#18212c",
-            foreground="#eaf2fb",
+            font=("Segoe UI", 10),
+            padding=(10, 6),
+            background="#101010",
+            foreground=GLASS_TEXT,
             borderwidth=1,
-            bordercolor="#39495b",
-            lightcolor="#39495b",
-            darkcolor="#39495b",
+            bordercolor="#333333",
+            lightcolor="#333333",
+            darkcolor="#333333",
+            focuscolor="#101010",
+            relief="flat",
         )
         style.map(
             "GlassSmall.TButton",
-            background=[("disabled", "#11171f"), ("active", "#243140")],
-            foreground=[("disabled", "#697788")],
+            background=[
+                ("disabled", GLASS_BLACK),
+                ("pressed", "#242424"),
+                ("active", "#1c1c1c"),
+            ],
+            foreground=[("disabled", "#555555")],
         )
         style.configure(
             "GlassStyle.TCombobox",
             font=("Segoe UI", 10),
-            fieldbackground="#0b1016",
-            background="#0b1016",
+            fieldbackground=GLASS_BLACK,
+            background=GLASS_BLACK,
             foreground=GLASS_TEXT,
-            arrowcolor="#c7d3e1",
-            bordercolor="#3b495b",
-            lightcolor="#3b495b",
-            darkcolor="#3b495b",
+            arrowcolor="#bdbdbd",
+            bordercolor=GLASS_LINE,
+            lightcolor=GLASS_LINE,
+            darkcolor=GLASS_LINE,
             padding=(6, 3),
         )
         style.map(
             "GlassStyle.TCombobox",
-            fieldbackground=[("readonly", "#0b1016"), ("disabled", "#0d1116")],
-            foreground=[("readonly", GLASS_TEXT), ("disabled", "#6b7888")],
-            background=[("readonly", "#0b1016"), ("active", GLASS_HOVER), ("disabled", "#0d1116")],
-            selectbackground=[("readonly", "#0b1016")],
+            fieldbackground=[("readonly", GLASS_BLACK), ("disabled", "#080808")],
+            foreground=[("readonly", GLASS_TEXT), ("disabled", "#555555")],
+            background=[
+                ("readonly", GLASS_BLACK),
+                ("active", "#151515"),
+                ("disabled", "#080808"),
+            ],
+            selectbackground=[("readonly", GLASS_BLACK)],
             selectforeground=[("readonly", GLASS_TEXT)],
-            arrowcolor=[("active", "#ffffff"), ("disabled", "#5c6877")],
+            arrowcolor=[("active", "#ffffff"), ("disabled", "#555555")],
         )
         style.configure(
             "Glass.Vertical.TScrollbar",
-            troughcolor=GLASS_CARD,
-            background="#293440",
-            bordercolor=GLASS_CARD,
-            darkcolor="#293440",
-            lightcolor="#293440",
-            arrowcolor="#94a6ba",
+            troughcolor=GLASS_BLACK,
+            background="#333333",
+            bordercolor=GLASS_BLACK,
+            darkcolor="#333333",
+            lightcolor="#333333",
+            arrowcolor="#777777",
             gripcount=0,
             arrowsize=12,
         )
         style.map(
             "Glass.Vertical.TScrollbar",
-            background=[("active", "#3a4a5c"), ("pressed", "#4a5d72")],
-            arrowcolor=[("active", "#dfe9f4")],
+            background=[("active", "#4a4a4a"), ("pressed", "#5a5a5a")],
+            arrowcolor=[("active", "#bdbdbd")],
         )
 
     def _clear_root(self) -> None:
@@ -815,9 +731,7 @@ class BootManagerApp:
         self.add_btn = None
         self.restore_btn = None
         self.style_combo = None
-        self._glass_canvas = None
-        self._glass_content = None
-        self._list_card_canvas = None
+        self._glass_scrollbar = None
         self.choice_rows = []
         self._pill_cards = []
         self._pill_groups = []
@@ -855,8 +769,8 @@ class BootManagerApp:
     def _show_message_screen(self, title: str, message: str, retry: bool) -> None:
         glass = self.style == STYLE_GLASS
         bg = GLASS_BLACK if glass else BG
-        card_bg = GLASS_PANEL if glass else CARD
-        border = GLASS_PANEL_LINE if glass else BORDER
+        card_bg = GLASS_SURFACE if glass else CARD
+        border = GLASS_LINE if glass else BORDER
         text = GLASS_TEXT if glass else TEXT
         muted = GLASS_MUTED if glass else MUTED
         combo_style = "GlassStyle.TCombobox" if glass else "Style.TCombobox"
@@ -1115,66 +1029,56 @@ class BootManagerApp:
         self.busy = False
         self._text = GLASS_TEXT
         self._muted = GLASS_MUTED
-        self._panel_bg = GLASS_PANEL
-        self._row_bg = GLASS_ROW
-        self._row_select_bg = GLASS_SELECT
-        self._row_hover_bg = GLASS_HOVER
-        self._card_bg = GLASS_CARD
-        self._wrap = 650
+        self._panel_bg = GLASS_BLACK
+        self._row_bg = GLASS_BLACK
+        self._row_select_bg = GLASS_BLACK
+        self._row_hover_bg = GLASS_BLACK
+        self._card_bg = GLASS_BLACK
+        self._wrap = 760
         self.root.configure(bg=GLASS_BLACK)
 
-        canvas = tk.Canvas(
-            self.root, bg=GLASS_BLACK, highlightthickness=0, bd=0
-        )
-        canvas.place(x=0, y=0, relwidth=1, relheight=1)
-        self._glass_canvas = canvas
-        content = tk.Frame(self.root, bg=GLASS_PANEL)
-        self._glass_content = content
-        canvas.bind("<Configure>", self._on_glass_configure)
+        outer = tk.Frame(self.root, bg=GLASS_BLACK, padx=52, pady=36)
+        outer.pack(fill="both", expand=True)
 
-        header = tk.Frame(content, bg=GLASS_PANEL)
+        header = tk.Frame(outer, bg=GLASS_BLACK)
         header.pack(fill="x")
         tk.Label(
             header,
             text="Boot Manager",
-            font=("Segoe UI", 26, "bold"),
-            bg=GLASS_PANEL,
+            font=("Segoe UI", 24, "bold"),
+            bg=GLASS_BLACK,
             fg=GLASS_TEXT,
         ).pack(side="left")
         self._build_style_picker(
             header,
-            bg=GLASS_PANEL,
+            bg=GLASS_BLACK,
             muted=GLASS_MUTED,
             combo_style="GlassStyle.TCombobox",
-        ).pack(side="right", pady=(8, 0))
-        tk.Label(
-            content,
-            text="Choose what to start the PC next.",
-            font=("Segoe UI", 14, "bold"),
-            bg=GLASS_PANEL,
-            fg=GLASS_TEXT,
-        ).pack(anchor="w", pady=(2, 0))
-        tk.Label(
-            content,
-            text=(
-                "Boot Manager changes only the next start. After that, the PC "
-                "goes back to its usual start."
-            ),
-            font=("Segoe UI", 11),
-            bg=GLASS_PANEL,
-            fg=GLASS_MUTED,
-            wraplength=self._wrap,
-            justify="left",
-        ).pack(anchor="w", pady=(3, 6))
+        ).pack(side="right")
 
-        list_header = tk.Frame(content, bg=GLASS_PANEL)
-        list_header.pack(fill="x")
+        tk.Label(
+            outer,
+            text="Choose what to start the PC next.",
+            font=("Segoe UI", 14),
+            bg=GLASS_BLACK,
+            fg=GLASS_TEXT,
+        ).pack(anchor="w", pady=(10, 0))
+        tk.Label(
+            outer,
+            text="Only the next start changes.",
+            font=("Segoe UI", 10),
+            bg=GLASS_BLACK,
+            fg=GLASS_MUTED,
+        ).pack(anchor="w", pady=(4, 0))
+
+        list_header = tk.Frame(outer, bg=GLASS_BLACK)
+        list_header.pack(fill="x", pady=(42, 0))
         tk.Label(
             list_header,
             text="Start choices",
-            font=("Segoe UI", 15, "bold"),
-            bg=GLASS_PANEL,
-            fg=GLASS_TEXT,
+            font=("Segoe UI", 11),
+            bg=GLASS_BLACK,
+            fg=GLASS_MUTED,
         ).pack(side="left")
         self.add_btn = ttk.Button(
             list_header,
@@ -1184,276 +1088,102 @@ class BootManagerApp:
         )
         self.add_btn.pack(side="right")
 
-        list_shell = tk.Frame(content, bg=GLASS_PANEL)
-        list_shell.pack(fill="both", expand=True, pady=(4, 5))
-        card_canvas = tk.Canvas(
-            list_shell, bg=GLASS_CARD, highlightthickness=0, bd=0, height=260
-        )
-        card_canvas.place(x=0, y=0, relwidth=1, relheight=1)
-        self._list_card_canvas = card_canvas
-        card_canvas.bind("<Configure>", self._draw_glass_list_card)
-        holder = tk.Frame(list_shell, bg=GLASS_CARD)
-        holder.pack(fill="both", expand=True, padx=11, pady=9)
+        list_shell = tk.Frame(outer, bg=GLASS_BLACK)
+        list_shell.pack(fill="both", expand=True, pady=(18, 0))
         canvas_list = tk.Canvas(
-            holder, bg=GLASS_CARD, highlightthickness=0, height=236
+            list_shell, bg=GLASS_BLACK, highlightthickness=0, bd=0, height=300
         )
         scrollbar = ttk.Scrollbar(
-            holder,
+            list_shell,
             orient="vertical",
             command=canvas_list.yview,
             style="Glass.Vertical.TScrollbar",
         )
+        self._glass_scrollbar = scrollbar
         canvas_list.configure(yscrollcommand=scrollbar.set)
-        canvas_list.pack(side="left", fill="both", expand=True, padx=(4, 0), pady=2)
-        scrollbar.pack(side="right", fill="y", padx=(0, 2), pady=2)
+        canvas_list.pack(side="left", fill="both", expand=True)
 
-        self.choices_frame = tk.Frame(canvas_list, bg=GLASS_CARD)
+        self.choices_frame = tk.Frame(canvas_list, bg=GLASS_BLACK)
         window_id = canvas_list.create_window(
             (0, 0), window=self.choices_frame, anchor="nw"
         )
         self._choices_window_id = window_id
-        self.choices_frame.bind(
-            "<Configure>",
-            lambda _event: canvas_list.configure(
-                scrollregion=canvas_list.bbox("all")
-            ),
-        )
+        self.choices_frame.bind("<Configure>", self._on_glass_choices_configure)
         canvas_list.bind("<Configure>", self._on_glass_list_configure)
         self.choices_canvas = canvas_list
 
         tk.Label(
-            content,
+            outer,
             text=(
-                "Linux and other systems show up here when the PC has them. "
-                "macOS only starts on Apple computers. A normal PC cannot start macOS."
+                "Linux systems appear when the PC lists them. "
+                "macOS needs Apple hardware."
             ),
             font=("Segoe UI", 10),
-            bg=GLASS_PANEL,
+            bg=GLASS_BLACK,
             fg=GLASS_MUTED,
             wraplength=self._wrap,
             justify="left",
-        ).pack(anchor="w", pady=(0, 5))
+        ).pack(anchor="w", pady=(12, 0))
 
         self.primary_btn = ttk.Button(
-            content,
+            outer,
             text="Use this and restart",
             style="GlassPrimary.TButton",
             command=self._use_selected,
             state="disabled",
         )
-        self.primary_btn.pack(fill="x")
+        self.primary_btn.pack(anchor="w", pady=(18, 0))
 
-        self.restore_holder = tk.Frame(content, bg=GLASS_PANEL)
-        self.restore_holder.pack(fill="x", pady=(6, 0))
+        self.restore_holder = tk.Frame(outer, bg=GLASS_BLACK)
+        self.restore_holder.pack(anchor="w", fill="x", pady=(10, 0))
 
         self.status_label = tk.Label(
-            content,
+            outer,
             text="Pick one start choice from the list.",
-            font=("Segoe UI", 11),
-            bg=GLASS_PANEL,
+            font=("Segoe UI", 10),
+            bg=GLASS_BLACK,
             fg=GLASS_MUTED,
             anchor="w",
             justify="left",
             wraplength=self._wrap,
         )
-        self.status_label.pack(fill="x", pady=(8, 0))
+        self.status_label.pack(fill="x", pady=(10, 0))
 
         self._refresh_choices(choices)
         self.root.update_idletasks()
-        if self._glass_canvas is not None:
-            self._layout_glass(
-                self._glass_canvas.winfo_width(), self._glass_canvas.winfo_height()
-            )
+        self._sync_glass_scrollbar()
 
-    def _on_glass_configure(self, event: tk.Event) -> None:
-        if self._glass_canvas is None:
-            return
-        if event.widget is not self._glass_canvas:
-            return
-        self._draw_glass_back(event.width, event.height)
-        self._layout_glass(event.width, event.height)
-
-    def _layout_glass(self, width: int, height: int) -> None:
-        if width < 20 or height < 20:
-            return
-        content = self._glass_content
-        if content is not None:
-            left = GLASS_PANEL_X1 + GLASS_PANEL_RADIUS
-            top = GLASS_PANEL_MARGIN + 28
-            right = GLASS_PANEL_MARGIN + GLASS_PANEL_RADIUS
-            bottom = GLASS_PANEL_MARGIN + 28
-            content_width = max(260, width - left - right)
-            content_height = max(240, height - top - bottom)
-            content.place(
-                x=left, y=top, width=content_width, height=content_height
-            )
-            self._update_wrap_lengths(max(280, content_width - 2))
-        self._draw_glass_list_card()
-
-    def _update_wrap_lengths(self, wrap: int) -> None:
-        self._wrap = wrap
-        content = self._glass_content
-        if content is None:
-            return
-        stack = [content]
-        while stack:
-            widget = stack.pop()
-            for child in widget.winfo_children():
-                stack.append(child)
-                if isinstance(child, tk.Label):
-                    try:
-                        current = int(float(str(child.cget("wraplength"))))
-                    except (ValueError, tk.TclError):
-                        continue
-                    if current > 0:
-                        child.configure(wraplength=wrap)
-
-    def _draw_glass_back(self, width: int, height: int) -> None:
-        canvas = self._glass_canvas
-        if canvas is None:
-            return
-        canvas.delete("all")
-
-        pill_x1 = GLASS_PILL_X1
-        pill_x2 = GLASS_PILL_X2
-        pill_y1 = GLASS_PANEL_MARGIN
-        pill_y2 = height - GLASS_PANEL_MARGIN
-        pill_radius = (pill_x2 - pill_x1) / 2
-        _draw_round_gradient(
-            canvas, pill_x1, pill_y1, pill_x2, pill_y2, pill_radius,
-            GLASS_PILL_TOP, GLASS_PILL_BOTTOM
-        )
-
-        cx = (pill_x1 + pill_x2) / 2
-        logo_top = pill_y1 + 30
-        logo_cy = logo_top + LOGO_SIZE / 2
-        for step in range(24):
-            amount = step / 23
-            glow_radius = 68 - 20 * amount
-            canvas.create_oval(
-                cx - glow_radius,
-                logo_cy - glow_radius,
-                cx + glow_radius,
-                logo_cy + glow_radius,
-                fill=_mix_hex("#151c25", "#225377", amount),
-                outline="",
-            )
-
-        _draw_round_rect(
-            canvas, pill_x1, pill_y1, pill_x2, pill_y2, pill_radius,
-            outline=GLASS_PILL_LINE, width=1
-        )
-        _draw_round_rect(
-            canvas, pill_x1 + 2, pill_y1 + 2, pill_x2 - 2, pill_y2 - 2,
-            pill_radius - 2, outline=GLASS_PILL_INNER, width=1
-        )
-        canvas.create_line(
-            cx - 24, pill_y1 + 10, cx + 24, pill_y1 + 10,
-            fill="#364659", width=2, capstyle=tk.ROUND
-        )
-
-        panel_x1 = GLASS_PANEL_X1
-        panel_y1 = GLASS_PANEL_MARGIN
-        panel_x2 = width - GLASS_PANEL_MARGIN
-        panel_y2 = height - GLASS_PANEL_MARGIN
-        radius = GLASS_PANEL_RADIUS
-        _draw_round_gradient(
-            canvas, panel_x1, panel_y1, panel_x2, panel_y2, radius,
-            GLASS_PANEL_TOP, GLASS_PANEL_BOTTOM
-        )
-        _draw_round_rect(
-            canvas, panel_x1, panel_y1, panel_x2, panel_y2, radius,
-            outline=GLASS_PANEL_LINE, width=1
-        )
-        _draw_round_rect(
-            canvas, panel_x1 + 2, panel_y1 + 2, panel_x2 - 2, panel_y2 - 2,
-            radius - 2, outline=GLASS_PANEL_INNER, width=1
-        )
-        canvas.create_line(
-            panel_x1 + radius, panel_y1 + 1, panel_x2 - radius, panel_y1 + 1,
-            fill="#46586e", width=1
-        )
-
-        if self._logo_image is None:
-            self._load_logo()
-        if self._logo_image is not None:
-            canvas.create_image(cx, logo_top, image=self._logo_image, anchor="n")
-        else:
-            self._draw_logo_fallback(canvas, cx, logo_top)
-        canvas.create_text(
-            cx, logo_top + LOGO_SIZE + 18, text="Boot\nManager",
-            font=("Segoe UI", 13, "bold"), fill="#edf3f9", justify="center"
-        )
-        divider_y = logo_top + LOGO_SIZE + 72
-        canvas.create_line(
-            cx - 26, divider_y, cx + 26, divider_y, fill="#384759", width=1
-        )
-        canvas.create_text(
-            cx, divider_y + 26, text="Next start\nhelper",
-            font=("Segoe UI", 9), fill="#93a5b9", justify="center"
-        )
-        chip_y = pill_y2 - 98
-        _draw_round_rect(
-            canvas, cx - 30, chip_y, cx + 30, chip_y + 26, 13,
-            fill="#18232f", outline="#3d4e62", width=1
-        )
-        canvas.create_text(
-            cx, chip_y + 13, text="UEFI", font=("Segoe UI", 9, "bold"),
-            fill="#cfe0f2"
-        )
-        dots_y = pill_y2 - 44
-        for index, offset in enumerate((-16, 0, 16)):
-            dot_fill = "#e6f0fa" if index == 1 else "#52657a"
-            canvas.create_oval(
-                cx + offset - 3, dots_y - 3, cx + offset + 3, dots_y + 3,
-                fill=dot_fill, outline=""
-            )
-
-    def _load_logo(self) -> None:
-        try:
-            image = tk.PhotoImage(master=self.root, file=str(_asset_path("logo.png")))
-        except tk.TclError:
-            self._logo_image = None
-            return
-        factor = max(1, max(image.width(), image.height()) // LOGO_SIZE)
-        if factor > 1:
-            image = image.subsample(factor, factor)
-        self._logo_image = image
-
-    def _draw_logo_fallback(self, canvas: tk.Canvas, cx: float, top: float) -> None:
-        canvas.create_oval(
-            cx - 44, top, cx + 44, top + 88, fill="#15618d", outline="#eaf7ff", width=2
-        )
-        canvas.create_arc(
-            cx - 24, top + 20, cx + 24, top + 68, start=305, extent=290,
-            style="arc", outline="#ffffff", width=7
-        )
-        canvas.create_line(
-            cx, top + 12, cx, top + 38, fill="#ffffff", width=7, capstyle="round"
-        )
-
-    def _draw_glass_list_card(self, _event: object = None) -> None:
-        canvas = self._list_card_canvas
-        if canvas is None or not canvas.winfo_exists():
-            return
-        width = canvas.winfo_width()
-        height = canvas.winfo_height()
-        if width < 8 or height < 8:
-            return
-        canvas.delete("card")
-        _draw_round_rect(
-            canvas, 1, 1, width - 2, height - 2, 20, fill=GLASS_CARD,
-            outline=GLASS_CARD_LINE, width=1, tags=("card",)
-        )
-        _draw_round_rect(
-            canvas, 2, 2, width - 3, height - 3, 19, outline="#141c25",
-            width=1, tags=("card",)
-        )
+    def _on_glass_choices_configure(self, _event: object = None) -> None:
+        canvas = self.choices_canvas
+        if canvas is not None and canvas.winfo_exists():
+            canvas.configure(scrollregion=canvas.bbox("all"))
+        self._sync_glass_scrollbar()
 
     def _on_glass_list_configure(self, event: tk.Event) -> None:
         if self.choices_canvas is not None and self._choices_window_id is not None:
             self.choices_canvas.itemconfigure(self._choices_window_id, width=event.width)
         self._reflow_pill_groups()
+        self._sync_glass_scrollbar()
+
+    def _sync_glass_scrollbar(self) -> None:
+        scrollbar = self._glass_scrollbar
+        canvas = self.choices_canvas
+        frame = self.choices_frame
+        if scrollbar is None or canvas is None or frame is None:
+            return
+        if not (
+            scrollbar.winfo_exists()
+            and canvas.winfo_exists()
+            and frame.winfo_exists()
+        ):
+            return
+        needs_bar = frame.winfo_reqheight() > canvas.winfo_height() + 1
+        is_packed = bool(scrollbar.winfo_manager())
+        if needs_bar and not is_packed:
+            scrollbar.pack(side="right", fill="y", padx=(10, 0))
+        elif not needs_bar and is_packed:
+            scrollbar.pack_forget()
+            canvas.yview_moveto(0)
 
     def _add_pill_group(
         self, title: str, items: list[BootChoice], empty_text: str
@@ -1462,21 +1192,21 @@ class BootManagerApp:
         tk.Label(
             self.choices_frame,
             text=title,
-            font=("Segoe UI", 12, "bold"),
+            font=("Segoe UI", 11),
             bg=self._card_bg,
-            fg=self._text,
-        ).pack(anchor="w", padx=10, pady=(3, 1))
+            fg=self._muted,
+        ).pack(anchor="w", pady=(0, 8))
         if not items:
             tk.Label(
                 self.choices_frame,
                 text=empty_text,
-                font=("Segoe UI", 11),
+                font=("Segoe UI", 10),
                 bg=self._card_bg,
                 fg=self._muted,
-            ).pack(anchor="w", padx=14, pady=(0, 8))
+            ).pack(anchor="w", pady=(0, 20))
             return
         row_frame = tk.Frame(self.choices_frame, bg=self._card_bg)
-        row_frame.pack(fill="x", padx=8)
+        row_frame.pack(anchor="w", pady=(0, 6))
         cards: list[OsPillCard] = []
         for choice in items:
             card = OsPillCard(
@@ -1493,16 +1223,16 @@ class BootManagerApp:
     def _reflow_pill_groups(self) -> None:
         if not self._pill_groups:
             return
-        width = 612
+        width = 800
         canvas = self.choices_canvas
         if canvas is not None and canvas.winfo_exists():
             actual = canvas.winfo_width()
             if actual > 80:
                 width = actual
-        gap = 12
+        gap = 18
         columns = max(
             1,
-            min(4, (width - 16 + gap) // (OsPillCard.WIDTH + gap)),
+            min(4, (width + gap) // (OsPillCard.WIDTH + gap)),
         )
         for row_frame, cards in self._pill_groups:
             if not row_frame.winfo_exists():
@@ -1517,7 +1247,7 @@ class BootManagerApp:
                     row=index // columns,
                     column=index % columns,
                     padx=(0, gap),
-                    pady=(0, 4),
+                    pady=(0, 14),
                     sticky="nw",
                 )
 
@@ -1585,7 +1315,7 @@ class BootManagerApp:
 
         windows = [c for c in self.choices if c.family is EntryFamily.WINDOWS]
         others = [c for c in self.choices if c.family is not EntryFamily.WINDOWS]
-        if self.style == STYLE_GLASS and self._list_card_canvas is not None:
+        if self.style == STYLE_GLASS and self._glass_scrollbar is not None:
             self._add_pill_group(
                 "Windows on this PC", windows, "No Windows systems were found."
             )
@@ -1608,6 +1338,8 @@ class BootManagerApp:
             self.choices_canvas.yview_moveto(0)
         self._refresh_restore()
         self._update_buttons()
+        if self.style == STYLE_GLASS:
+            self._sync_glass_scrollbar()
         return True
 
     def _refresh_restore(self) -> None:
@@ -1648,7 +1380,10 @@ class BootManagerApp:
                 ),
                 command=self._restore,
             )
-            self.restore_btn.pack(fill="x")
+            if self.style == STYLE_GLASS:
+                self.restore_btn.pack(anchor="w")
+            else:
+                self.restore_btn.pack(fill="x")
             tk.Label(
                 self.restore_holder,
                 text=(
