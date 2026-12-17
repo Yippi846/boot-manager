@@ -42,6 +42,7 @@ jobs:
           mkdir -p /tmp/transfer
           tar -xzf /tmp/transfer.tar.gz -C /tmp/transfer
           cp /tmp/transfer/app.py boot_manager/app.py
+          if [ -f .github/tmp-transfer/tweak.patch ]; then git apply .github/tmp-transfer/tweak.patch; fi
           cp /tmp/transfer/glass_shot.py .github/glass_shot.py
 
       - name: Run tests
