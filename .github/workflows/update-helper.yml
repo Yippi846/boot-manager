@@ -93,7 +93,7 @@ jobs:
           set -e
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add boot_manager/app.py boot_manager/updater.py boot_manager/__init__.py tests/test_updater.py .github/workflows/windows-build.yml .github/readme.template.md
+          git add boot_manager/app.py boot_manager/updater.py boot_manager/__init__.py tests/test_updater.py .github/readme.template.md
           git rm -r .github/tmp-transfer
           git commit -m 'Add safe self-update and release publishing'
           git push origin HEAD:main
@@ -118,7 +118,7 @@ jobs:
           assert '__' not in template.replace('__init__', '')
           Path('README.md').write_text(template, encoding='utf-8')
           PY
-          git rm .github/readme.template.md .github/workflows/update-helper.yml
+          git rm .github/readme.template.md
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add README.md

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   windows:
@@ -37,9 +37,75 @@ jobs:
           }
           Get-Item "dist/BootManager.exe" | Select-Object Name, Length
 
+      - name: Read version and exe checksum
+        id: version
+        shell: bash
+        run: |
+          set -e
+          VERSION=$(python -c "import boot_manager; print(boot_manager.__version__)")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          SHA=$(sha256sum dist/BootManager.exe | awk '{print $1}')
+          echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
+
       - name: Upload BootManager.exe
         uses: actions/upload-artifact@v4
         with:
           name: BootManager-Windows
           path: dist/BootManager.exe
           if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -e
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/BootManager.exe --clobber
+          else
+            gh release create "$TAG" dist/BootManager.exe \
+              --title "Boot Manager $VERSION" \
+              --notes "Boot Manager $VERSION for Windows."
+          fi
+
+      - name: Update version.json
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          SHA256: ${{ steps.version.outputs.sha256 }}
+        run: |
+          set -e
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          git checkout -B main origin/main
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          version = os.environ["VERSION"]
+          data = {
+              "version": version,
+              "url": (
+                  "https://github.com/Yippi846/boot-manager/releases/download/"
+                  f"v{version}/BootManager.exe"
+              ),
+              "sha256": os.environ["SHA256"],
+          }
+          Path("version.json").write_text(
+              json.dumps(data, indent=2) + "\n", encoding="utf-8"
+          )
+          PY
+          git add version.json
+          if git diff --cached --quiet; then
+            echo "version.json is already current"
+          else
+            git commit -m "Update version.json for v$VERSION"
+            git push origin HEAD:main
+          fi
