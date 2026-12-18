@@ -58,12 +58,14 @@ Use the **Style** menu at the top right of the window to pick a style:
 - **Windows Classic**: the original Boot Manager window.
 - **Glass Pill**: a pure black window with a lot of empty space. Start choices
   sit under their group headings as flat, solid brand-colour cards with small
-  rounded corners. Each card shows its system's logo large as a subtle
-  background mark in a darker or lighter shade of the card colour, with the
-  system name in plain text on top. Windows, Ubuntu, Fedora, Debian, Arch,
-  Linux Mint, Manjaro, Kali, and macOS have their own colours and marks. Any
-  other system gets a neutral dark card with a gear mark. The selected card has
-  a thin white outline. Buttons and labels are plain, with no decoration.
+  rounded corners. Each card shows its system's real logo image large as a
+  subtle background mark in a darker or lighter shade of the card colour, with
+  a small logo mark beside the system name in plain text on top. Windows,
+  Ubuntu, Fedora, Debian, Arch, Linux Mint, Manjaro, Kali, and macOS have their
+  own colours and logo images. Any other system gets a neutral dark card with a
+  gear mark. If a logo file is missing, the app draws a simple fallback mark.
+  The selected card has a thin white outline. Buttons and labels are plain, with
+  no decoration.
 
 Both styles have the same controls, text, and safety checks. The look is the
 only difference. The Glass Pill style uses flat colour, simple shapes, and a
@@ -73,6 +75,13 @@ Boot Manager saves the style in its own settings file:
 `%APPDATA%\BootManager\settings.json`. This is not in the ProgramData backups.
 If the settings file is missing, or holds an unknown style, Boot Manager uses
 **Windows Classic**.
+
+## Logo credits
+
+The Glass Pill style uses real system logo images from Simple Icons (CC0 1.0)
+and Wikimedia Commons (public domain for the Windows logo). The logos are
+trademarks of their owners and are used only to identify each system. See
+[docs/logo-sources.md](docs/logo-sources.md) for each source and licence.
 
 ## Safety rules
 
@@ -240,7 +249,7 @@ works.
 ### Tested in the Linux cloud
 
 - Python 3.12.3 syntax check of the app and test files: passed.
-- 66 automated tests: passed.
+- 69 automated tests: passed.
   - Reading sample Windows and UEFI boot lists, grouping Windows separately from
     Linux and other systems, filtering non-OS tools, and handling bad text.
   - Reading the manager IDs that `bcdedit /v` prints as GUIDs instead of names.
@@ -262,27 +271,31 @@ works.
   - Auto update: version compare, same version, offline check, bad version
     file, bad hash, not a real exe, safe replace with `.old`, cleanup, and temp
     folder cleanup. No network or real exe is used.
+  - Logo assets: all 9 systems have bundled PNG background and small mark files
+    with the right size; the PyInstaller bundle path works; unknown logo names
+    are rejected.
 - The real Tkinter window was opened on Linux with a virtual display and sample
   boot data. `docs/screenshot-classic.png` and `docs/screenshot-glass.png` are
   live screenshots of the **Windows Classic** and **Glass Pill** styles. The
-  Glass Pill cards showed flat brand colours, large background logos, plain text,
-  the white selected outline, click and keyboard selection, and disabled controls
-  while busy. Cards wrapped to a second row and reflowed at a narrower window
-  size. The style switch was also used on that display: it saved the choice and
-  kept the selected start choice. No real boot setting was touched.
+  Glass Pill cards showed flat brand colours, real logo images as large
+  background marks and small marks beside the names, plain text, the white
+  selected outline, click and keyboard selection, and disabled controls while
+  busy. Cards wrapped to a second row and reflowed at a narrower window size.
+  The style switch was also used on that display: it saved the choice and kept
+  the selected start choice. No real boot setting was touched.
 - No automated test runs `bcdedit`, `shutdown`, or PyInstaller for real.
 
 ### Tested on GitHub Actions (Windows)
 
 - The **Build Windows app** workflow passed on `windows-latest` with Python
   3.12 (run
-  [50207206778](https://github.com/Yippi846/boot-manager/actions/runs/50207206778)
+  [50209370561](https://github.com/Yippi846/boot-manager/actions/runs/50209370561)
   on `main`).
-- All 66 tests passed on Windows.
-- PyInstaller built `dist/BootManager.exe`.
+- All 69 tests passed on Windows.
+- PyInstaller built `dist/BootManager.exe` with the logo PNGs inside.
 - The workflow uploaded the artifact **BootManager-Windows**. It is a ZIP with one
   file inside: `BootManager.exe`. GitHub keeps it until 18 March 2027.
-- The workflow also published the GitHub Release `v1.1.0` with
+- The workflow also published the GitHub Release `v1.2.0` with
   `BootManager.exe` and updated `version.json` with the version, download URL,
   and SHA-256.
 - The Windows `.exe` from this run was not opened, and no real boot setting was
@@ -301,6 +314,8 @@ These need a real Windows PC and cannot be checked in the cloud:
 - Actually setting the next start and restarting into Windows or Linux.
 - Actually restoring a backup on the real PC, including UEFI entries.
 - Add my own on the real PC.
+- Check the real logo images on the Glass Pill cards on Windows, including the
+  small mark beside each name.
 - Auto update on the real PC: press **Check for updates**, confirm the prompt,
   let it replace `BootManager.exe`, close and start it again, and check the
   `.old` file is removed. Check that boot settings and backups are unchanged.
@@ -326,6 +341,8 @@ These need a real Windows PC and cannot be checked in the cloud:
       asks you to restart. Restart and check that ROG behaves as before.
 - [ ] Check the README note in the app: "macOS only starts on Apple computers. A
       normal PC cannot start macOS."
+- [ ] In Glass Pill, check the real logo images on the Windows and Linux cards
+      and the small mark beside each name. Check that the names stay readable.
 - [ ] Press **Check for updates**. If a newer version is ready, choose **Yes**.
       Close and start Boot Manager again. Check the new version starts and
       `BootManager.exe.old` is gone. Check boot settings and backups are
@@ -381,7 +398,14 @@ to `main` starts a new Windows build.
 - `version.json`: the newest version number, download URL, and SHA-256. The
   Windows build workflow updates it on `main`.
 - `boot_manager/assets/logo.png`: the small original Boot Manager logo.
-- `tests/`: automated tests, update tests, and sample boot lists.
+- `boot_manager/assets/logos/`: bundled PNG logo images for the Glass Pill
+  cards.
+- `boot_manager/logos.py`: finds the bundled logo PNGs in a normal run and in
+  the built exe.
+- `docs/logo-sources.md`: logo sources, licences, and credits.
+- `tools/make_logos.js`: build-time tool that makes the logo PNGs from the
+  source SVG files.
+- `tests/`: automated tests, update tests, logo tests, and sample boot lists.
 - `BootManager.spec`: PyInstaller build recipe.
 - `build_windows.bat`: one-step Windows build script.
 - `requirements-build.txt`: the only build package, PyInstaller.
