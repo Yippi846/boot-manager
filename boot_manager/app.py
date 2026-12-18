@@ -77,7 +77,8 @@ PILL_CARD_WIDTH = 132
 PILL_CARD_HEIGHT = 112
 PILL_CARD_INSET = 2
 PILL_CARD_RADIUS = 14
-PILL_LOGO_CENTER_Y = 39
+PILL_MARK_CENTER_Y = 50
+PILL_MARK_SCALE = 2.35
 
 _MONTHS = (
     "Jan",
@@ -226,6 +227,99 @@ def _wrap_pill_label(text: str, limit: int = 12) -> list[str]:
     return lines
 
 
+def _mix_color(color: str, other: str, amount: float) -> str:
+    first = color.lstrip("#")
+    second = other.lstrip("#")
+    channels = []
+    for index in (0, 2, 4):
+        start = int(first[index:index + 2], 16)
+        end = int(second[index:index + 2], 16)
+        channels.append(round(start + (end - start) * amount))
+    return "#{:02x}{:02x}{:02x}".format(*channels)
+
+
+def _pill_mark_color(brand: str, ink: str) -> str:
+    if ink.lower() == "#ffffff":
+        return _mix_color(brand, "#000000", 0.16)
+    return _mix_color(brand, "#ffffff", 0.16)
+
+
+class _ScaledCanvas:
+    """Draw a logo larger around its centre without a second shape set."""
+
+    def __init__(
+        self,
+        canvas: tk.Canvas,
+        cx: float,
+        cy: float,
+        scale: float,
+        tags: tuple[str, ...] = (),
+    ) -> None:
+        self.canvas = canvas
+        self.cx = cx
+        self.cy = cy
+        self.scale = scale
+        self.tags = tags
+
+    def _map(self, x: float, y: float) -> tuple[float, float]:
+        return (
+            self.cx + (x - self.cx) * self.scale,
+            self.cy + (y - self.cy) * self.scale,
+        )
+
+    def _coords(self, coords) -> list[float]:
+        if len(coords) == 1 and isinstance(coords[0], (list, tuple)):
+            coords = coords[0]
+        if coords and isinstance(coords[0], (list, tuple)):
+            coords = [value for pair in coords for value in pair]
+        mapped: list[float] = []
+        for index in range(0, len(coords), 2):
+            x, y = self._map(coords[index], coords[index + 1])
+            mapped.extend((x, y))
+        return mapped
+
+    def _options(self, options: dict) -> dict:
+        result = dict(options)
+        if result.get("width") is not None:
+            result["width"] = max(1, round(result["width"] * self.scale))
+        font = result.get("font")
+        if isinstance(font, tuple) and len(font) >= 2:
+            result["font"] = (
+                font[0], max(8, round(font[1] * self.scale)), *font[2:]
+            )
+        tags = result.get("tags")
+        if isinstance(tags, str):
+            tags = (tags,)
+        result["tags"] = tuple(self.tags) + tuple(tags or ())
+        return result
+
+    def create_polygon(self, *args, **kwargs):
+        return self.canvas.create_polygon(
+            self._coords(args), **self._options(kwargs)
+        )
+
+    def create_line(self, *args, **kwargs):
+        return self.canvas.create_line(
+            *self._coords(args), **self._options(kwargs)
+        )
+
+    def create_oval(self, *args, **kwargs):
+        return self.canvas.create_oval(
+            *self._coords(args), **self._options(kwargs)
+        )
+
+    def create_arc(self, *args, **kwargs):
+        return self.canvas.create_arc(
+            *self._coords(args), **self._options(kwargs)
+        )
+
+    def create_text(self, x: float, y: float, **kwargs):
+        mapped_x, mapped_y = self._map(x, y)
+        return self.canvas.create_text(
+            mapped_x, mapped_y, **self._options(kwargs)
+        )
+
+
 def _draw_os_logo(
     canvas: tk.Canvas,
     brand: str,
@@ -233,7 +327,12 @@ def _draw_os_logo(
     cy: float,
     ink: str,
     background: str,
+    *,
+    scale: float = 1.0,
+    tags: tuple[str, ...] = (),
 ) -> None:
+    if scale != 1.0 or tags:
+        canvas = _ScaledCanvas(canvas, cx, cy, scale, tags)  # type: ignore[assignment]
     white = ink
     if brand == "windows":
         for x1, x2, y1, y2 in (
@@ -484,8 +583,16 @@ class OsPillCard(tk.Canvas):
             fill=brand, outline=border, width=border_width,
         )
         cx = width / 2
+        mark_color = _pill_mark_color(brand, ink)
         _draw_os_logo(
-            self, self.brand_key, cx, PILL_LOGO_CENTER_Y, ink, brand
+            self,
+            self.brand_key,
+            cx,
+            PILL_MARK_CENTER_Y,
+            mark_color,
+            brand,
+            scale=PILL_MARK_SCALE,
+            tags=("bg-mark",),
         )
         lines = _wrap_pill_label(self.choice.name, limit=16)
         line_height = 15
