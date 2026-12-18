@@ -57,6 +57,20 @@ jobs:
           cp /tmp/transfer/app.py boot_manager/app.py
           cp /tmp/transfer/glass_shot.py .github/glass_shot.py
 
+      - name: Patch Glass Pill logo scaling
+        if: inputs.phase != 'publish'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path('boot_manager/app.py')
+          text = path.read_text(encoding='utf-8')
+          old = "        if len(coords) == 1 and isinstance(coords[0], (list, tuple)):" + chr(10) + "            coords = coords[0]" + chr(10)
+          new = old + "        if coords and isinstance(coords[0], (list, tuple)):" + chr(10) + "            coords = [value for pair in coords for value in pair]" + chr(10)
+          assert old in text
+          path.write_text(text.replace(old, new, 1), encoding='utf-8')
+          PY
+
       - name: Run tests
         if: inputs.phase != 'publish'
         run: python3 -m unittest discover -s tests -v
