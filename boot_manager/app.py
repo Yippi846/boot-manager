@@ -5,11 +5,13 @@ from __future__ import annotations
 import ctypes
 import math
 import os
+import queue
+import threading
 from typing import Callable
 
 try:
     import tkinter as tk
-    from tkinter import ttk
+    from tkinter import messagebox, ttk
 except ImportError as exc:  # pragma: no cover - Windows Python includes Tkinter
     raise SystemExit("Boot Manager needs Tkinter, which comes with Python on Windows.") from exc
 
@@ -21,6 +23,13 @@ from .settings import (
     STYLE_IDS_BY_LABEL,
     STYLE_LABELS,
     SettingsStore,
+)
+from .updater import (
+    UpdateError,
+    UpdateInfo,
+    check_for_update,
+    cleanup_old_version,
+    install_update,
 )
 
 APP_TITLE = "Boot Manager"
@@ -636,7 +645,14 @@ class BootManagerApp:
         self.add_btn: ttk.Button | None = None
         self.restore_btn: ttk.Button | None = None
         self.style_combo: ttk.Combobox | None = None
+        self.update_btn: ttk.Button | None = None
         self._glass_scrollbar: ttk.Scrollbar | None = None
+        self._update_queue: queue.Queue[tuple[str, object]] = queue.Queue()
+        self._update_checking = False
+        self._update_installing = False
+        self._update_polling = False
+        self._update_check_silent = True
+        self._update_info: UpdateInfo | None = None
         self._text = TEXT
         self._muted = MUTED
         self._panel_bg = BG
@@ -652,6 +668,11 @@ class BootManagerApp:
         self.root.configure(bg=BG)
         self._configure_styles()
         self._start()
+        try:
+            cleanup_old_version()
+        except Exception:
+            pass
+        self.root.after(400, self._startup_update_check)
 
     def _configure_styles(self) -> None:
         style = ttk.Style(self.root)
@@ -838,6 +859,7 @@ class BootManagerApp:
         self.add_btn = None
         self.restore_btn = None
         self.style_combo = None
+        self.update_btn = None
         self._glass_scrollbar = None
         self.choice_rows = []
         self._pill_cards = []
@@ -974,6 +996,13 @@ class BootManagerApp:
         self._build_style_picker(header, bg=BG, muted=MUTED).pack(
             side="right", pady=(8, 0)
         )
+        self.update_btn = ttk.Button(
+            header,
+            text="Check for updates",
+            style="Small.TButton",
+            command=self._manual_check_updates,
+        )
+        self.update_btn.pack(side="right", padx=(0, 10), pady=(8, 0))
         tk.Label(
             outer,
             text="Choose what to start the PC next.",
@@ -1131,6 +1160,101 @@ class BootManagerApp:
                 error=True,
             )
 
+    def _startup_update_check(self) -> None:
+        self._check_for_updates(silent=True)
+
+    def _manual_check_updates(self) -> None:
+        if self.busy or self._update_checking or self._update_installing:
+            return
+        self._check_for_updates(silent=False)
+
+    def _check_for_updates(self, *, silent: bool) -> None:
+        if self._update_checking or self._update_installing:
+            return
+        self._update_checking = True
+        self._update_check_silent = silent
+        self._update_buttons()
+        if not silent:
+            self._set_status("Checking for updates...")
+        threading.Thread(target=self._update_check_worker, daemon=True).start()
+        self._schedule_update_poll()
+
+    def _update_check_worker(self) -> None:
+        try:
+            info = check_for_update()
+        except Exception:
+            info = None
+        self._update_queue.put(("check", info))
+
+    def _schedule_update_poll(self) -> None:
+        if not self._update_polling:
+            self._update_polling = True
+            self.root.after(100, self._poll_update_queue)
+
+    def _poll_update_queue(self) -> None:
+        self._update_polling = False
+        while True:
+            try:
+                kind, payload = self._update_queue.get_nowait()
+            except queue.Empty:
+                break
+            if kind == "check":
+                self._finish_update_check(payload)
+            elif kind == "install":
+                self._finish_update_install(payload)
+        if self._update_checking or self._update_installing:
+            self._schedule_update_poll()
+
+    def _finish_update_check(self, info: UpdateInfo | None) -> None:
+        self._update_checking = False
+        self._update_buttons()
+        if info is None:
+            if not self._update_check_silent:
+                self._set_status("No update found.")
+            return
+        if self.busy:
+            return
+        answer = messagebox.askyesno(
+            "Boot Manager update",
+            f"New version {info.version} is ready. Update now?",
+            parent=self.root,
+        )
+        if not answer:
+            return
+        self._start_update_install(info)
+
+    def _start_update_install(self, info: UpdateInfo) -> None:
+        self._update_info = info
+        self._update_installing = True
+        self._set_busy(True)
+        self._set_status(f"Downloading Boot Manager {info.version}...")
+        threading.Thread(
+            target=self._update_install_worker, args=(info,), daemon=True
+        ).start()
+        self._schedule_update_poll()
+
+    def _update_install_worker(self, info: UpdateInfo) -> None:
+        try:
+            install_update(info)
+            error = None
+        except UpdateError as exc:
+            error = str(exc)
+        except Exception:
+            error = "The update could not be installed. Boot Manager was not changed."
+        self._update_queue.put(("install", error))
+
+    def _finish_update_install(self, error: object) -> None:
+        self._update_installing = False
+        self._set_busy(False)
+        if error:
+            self._set_status(str(error), error=True)
+            return
+        version = self._update_info.version if self._update_info else ""
+        self._set_status(
+            f"Boot Manager {version} is ready. Close and start Boot Manager again to use it.",
+            ok=True,
+        )
+
     def _build_main_glass(self, choices: list[BootChoice]) -> None:
         self._clear_root()
         self.busy = False
@@ -1162,6 +1286,13 @@ class BootManagerApp:
             muted=GLASS_MUTED,
             combo_style="GlassStyle.TCombobox",
         ).pack(side="right")
+        self.update_btn = ttk.Button(
+            header,
+            text="Check for updates",
+            style="GlassSmall.TButton",
+            command=self._manual_check_updates,
+        )
+        self.update_btn.pack(side="right", padx=(0, 10))
 
         tk.Label(
             outer,
@@ -1529,6 +1660,13 @@ class BootManagerApp:
             self.restore_btn.configure(state="disabled" if self.busy else "normal")
         if self.style_combo is not None:
             self.style_combo.configure(state="disabled" if self.busy else "readonly")
+        if self.update_btn is not None:
+            state = (
+                "disabled"
+                if (self.busy or self._update_checking or self._update_installing)
+                else "normal"
+            )
+            self.update_btn.configure(state=state)
         for row in self.choice_rows:
             row.configure(state="disabled" if self.busy else "normal")
         for card in self._pill_cards:
