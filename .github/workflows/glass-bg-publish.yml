@@ -76,7 +76,7 @@ jobs:
           XVFB_PID=$!
           trap 'kill $XVFB_PID 2>/dev/null || true' EXIT
           sleep 2
-          DISPLAY=:99 python3 .github/glass_shot.py
+          PYTHONPATH="$PWD" DISPLAY=:99 python3 .github/glass_shot.py
           test -s docs/screenshot-glass.png
           echo '91219f68dfabd7dca6deaffca553e7acc46eca024a04851f6ab52513589fd38f  docs/screenshot-classic.png' | sha256sum -c -
 
