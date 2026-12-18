@@ -10,6 +10,12 @@ artifact is kept until 18 March 2027. If it has expired, open the
 [Actions page](https://github.com/Yippi846/boot-manager/actions) and download
 **BootManager-Windows** from the newest successful run.
 
+[Download BootManager.exe (latest release)](https://github.com/Yippi846/boot-manager/releases/latest/download/BootManager.exe)
+
+Boot Manager can update itself. On startup, and when you press **Check for
+updates**, it checks `version.json` in this repository. If a newer version is
+ready, it asks before downloading. See **Auto update** below.
+
 | Windows Classic | Glass Pill |
 | --- | --- |
 | ![Boot Manager in the Windows Classic style with sample boot data](docs/screenshot-classic.png) | ![Boot Manager in the Glass Pill style with sample boot data](docs/screenshot-glass.png) |
@@ -129,6 +135,26 @@ If you start the app without administrator rights, it will show a refusal
 screen. That is expected. Close it and start again with **Run as
 administrator**.
 
+## Auto update
+
+Boot Manager can update itself. On startup, and when you press **Check for
+updates**, it reads `version.json` from the repository on `main`. If the
+internet is off or the check fails, Boot Manager stays quiet and keeps working.
+
+If a newer version is ready, Boot Manager asks:
+
+> New version X is ready. Update now?
+
+Choose **Yes** to update, or **No** to wait. Boot Manager downloads the new
+`BootManager.exe` to a temp folder. It checks that the file is a real Windows
+app and that its SHA-256 matches `version.json`. Then it renames the running
+`BootManager.exe` to `BootManager.exe.old` and puts the new file in its place.
+The next time you start Boot Manager, it uses the new version and deletes the
+`.old` file. If the check or download fails, Boot Manager stays unchanged.
+
+An update never changes boot settings, backups, or ProgramData files. Close and
+start Boot Manager again after an update to use the new version.
+
 ## How to use it
 
 1. Look at the two groups: **Windows on this PC** and **Linux and other
@@ -214,7 +240,7 @@ works.
 ### Tested in the Linux cloud
 
 - Python 3.12.3 syntax check of the app and test files: passed.
-- 55 automated tests: passed.
+- 66 automated tests: passed.
   - Reading sample Windows and UEFI boot lists, grouping Windows separately from
     Linux and other systems, filtering non-OS tools, and handling bad text.
   - Reading the manager IDs that `bcdedit /v` prints as GUIDs instead of names.
@@ -233,6 +259,9 @@ works.
   - Window style setting: a missing settings file means Windows Classic; both
     styles save and load; unknown or bad values fall back to Windows Classic;
     and the default settings file is per-user, not in ProgramData backups.
+  - Auto update: version compare, same version, offline check, bad version
+    file, bad hash, not a real exe, safe replace with `.old`, cleanup, and temp
+    folder cleanup. No network or real exe is used.
 - The real Tkinter window was opened on Linux with a virtual display and sample
   boot data. `docs/screenshot-classic.png` and `docs/screenshot-glass.png` are
   live screenshots of the **Windows Classic** and **Glass Pill** styles. The
@@ -247,12 +276,15 @@ works.
 
 - The **Build Windows app** workflow passed on `windows-latest` with Python
   3.12 (run
-  [50205751798](https://github.com/Yippi846/boot-manager/actions/runs/50205751798)
+  [50207206778](https://github.com/Yippi846/boot-manager/actions/runs/50207206778)
   on `main`).
-- All 55 tests passed on Windows.
+- All 66 tests passed on Windows.
 - PyInstaller built `dist/BootManager.exe`.
 - The workflow uploaded the artifact **BootManager-Windows**. It is a ZIP with one
   file inside: `BootManager.exe`. GitHub keeps it until 18 March 2027.
+- The workflow also published the GitHub Release `v1.1.0` with
+  `BootManager.exe` and updated `version.json` with the version, download URL,
+  and SHA-256.
 - The Windows `.exe` from this run was not opened, and no real boot setting was
   touched.
 
@@ -269,6 +301,9 @@ These need a real Windows PC and cannot be checked in the cloud:
 - Actually setting the next start and restarting into Windows or Linux.
 - Actually restoring a backup on the real PC, including UEFI entries.
 - Add my own on the real PC.
+- Auto update on the real PC: press **Check for updates**, confirm the prompt,
+  let it replace `BootManager.exe`, close and start it again, and check the
+  `.old` file is removed. Check that boot settings and backups are unchanged.
 - Windows SmartScreen / "Run anyway" behaviour for the unsigned `.exe`.
 
 ### Checklist for ROG
@@ -291,6 +326,10 @@ These need a real Windows PC and cannot be checked in the cloud:
       asks you to restart. Restart and check that ROG behaves as before.
 - [ ] Check the README note in the app: "macOS only starts on Apple computers. A
       normal PC cannot start macOS."
+- [ ] Press **Check for updates**. If a newer version is ready, choose **Yes**.
+      Close and start Boot Manager again. Check the new version starts and
+      `BootManager.exe.old` is gone. Check boot settings and backups are
+      unchanged.
 
 The app expects English `bcdedit` text. If the ROG copy of Windows is in another
 language, the app stops safely and says it cannot read the start list.
@@ -303,8 +342,10 @@ public. The `main` branch holds the finished code. The branch
 
 The workflow **Build Windows app** in `.github/workflows/windows-build.yml`
 runs on every push. It runs the tests on a Windows machine and builds
-`BootManager.exe`. You can also start it by hand from the **Actions** page with
-**Run workflow**.
+`BootManager.exe`. On `main`, it also publishes the GitHub Release for the
+current version and updates `version.json` with the version, download URL, and
+SHA-256. You can also start it by hand from the **Actions** page with **Run
+workflow**.
 
 To change the code and send it to GitHub, either use GitHub Desktop (no code
 knowledge needed):
@@ -333,10 +374,14 @@ to `main` starts a new Windows build.
 - `boot_manager/actions.py`: checks, backups, next-start commands, restore, and
   custom names.
 - `boot_manager/app.py`: the window, both styles, and plain-English text.
+- `boot_manager/updater.py`: checks `version.json`, downloads and checks the new
+  exe, and replaces the running app safely.
 - `boot_manager/settings.py`: saves and loads the window style in the app's own
   settings file.
+- `version.json`: the newest version number, download URL, and SHA-256. The
+  Windows build workflow updates it on `main`.
 - `boot_manager/assets/logo.png`: the small original Boot Manager logo.
-- `tests/`: automated tests and sample boot lists.
+- `tests/`: automated tests, update tests, and sample boot lists.
 - `BootManager.spec`: PyInstaller build recipe.
 - `build_windows.bat`: one-step Windows build script.
 - `requirements-build.txt`: the only build package, PyInstaller.
