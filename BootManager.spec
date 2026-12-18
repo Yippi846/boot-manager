@@ -11,7 +11,10 @@ a = Analysis(
     ["main.py"],
     pathex=[],
     binaries=[],
-    datas=[("boot_manager/assets/logo.png", "boot_manager/assets")],
+    datas=[
+        ("boot_manager/assets/logo.png", "boot_manager/assets"),
+        ("boot_manager/assets/logos", "boot_manager/assets/logos"),
+    ],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},

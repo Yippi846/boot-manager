@@ -17,6 +17,7 @@ except ImportError as exc:  # pragma: no cover - Windows Python includes Tkinter
 
 from .actions import ActionError, BackupInfo, BootService
 from .bcd import BootChoice, BootEntry, EntryFamily
+from .logos import logo_asset_path
 from .settings import (
     STYLE_CLASSIC,
     STYLE_GLASS,
@@ -57,7 +58,8 @@ GLASS_ACCENT_ACTIVE = "#ffffff"
 GLASS_ERROR = "#ff8a8a"
 GLASS_OK = "#7ee0a5"
 
-# Brand colours for the operating system pills. Logos are drawn with code.
+# Brand colours for the operating system pills. Real logo PNGs are bundled;
+# a simple drawn mark is the fallback if an image is missing.
 OS_BRAND_COLORS = {
     "windows": "#0078D4",
     "ubuntu": "#E95420",
@@ -86,7 +88,7 @@ PILL_CARD_WIDTH = 132
 PILL_CARD_HEIGHT = 112
 PILL_CARD_INSET = 2
 PILL_CARD_RADIUS = 14
-PILL_MARK_CENTER_Y = 50
+PILL_MARK_CENTER_Y = 42
 PILL_MARK_SCALE = 2.35
 
 _MONTHS = (
@@ -525,6 +527,10 @@ class OsPillCard(tk.Canvas):
         self.busy = False
         self.hover = False
         self._focused = False
+        self._logo_bg: tk.PhotoImage | None = None
+        self._logo_mark: tk.PhotoImage | None = None
+        self._logo_loaded = False
+        self._load_logo_images()
         self.bind("<Button-1>", self._activate)
         self.bind("<Return>", self._activate)
         self.bind("<space>", self._activate)
@@ -533,6 +539,23 @@ class OsPillCard(tk.Canvas):
         self.bind("<FocusIn>", self._focus_in)
         self.bind("<FocusOut>", self._focus_out)
         self.draw()
+
+    def _load_logo_images(self) -> None:
+        if self._logo_loaded:
+            return
+        self._logo_loaded = True
+        if self.brand_key == "unknown":
+            return
+        try:
+            self._logo_bg = tk.PhotoImage(
+                file=str(logo_asset_path(self.brand_key, "bg"))
+            )
+            self._logo_mark = tk.PhotoImage(
+                file=str(logo_asset_path(self.brand_key, "mark"))
+            )
+        except Exception:
+            self._logo_bg = None
+            self._logo_mark = None
 
     def set_state(self, selected: bool, busy: bool) -> None:
         if self.selected == selected and self.busy == busy:
@@ -592,27 +615,50 @@ class OsPillCard(tk.Canvas):
             fill=brand, outline=border, width=border_width,
         )
         cx = width / 2
-        mark_color = _pill_mark_color(brand, ink)
-        _draw_os_logo(
-            self,
-            self.brand_key,
-            cx,
-            PILL_MARK_CENTER_Y,
-            mark_color,
-            brand,
-            scale=PILL_MARK_SCALE,
-            tags=("bg-mark",),
-        )
+        if self._logo_bg is not None:
+            self.create_image(
+                cx, PILL_MARK_CENTER_Y, image=self._logo_bg, tags=("bg-logo",)
+            )
+        else:
+            mark_color = _pill_mark_color(brand, ink)
+            _draw_os_logo(
+                self,
+                self.brand_key,
+                cx,
+                PILL_MARK_CENTER_Y,
+                mark_color,
+                brand,
+                scale=PILL_MARK_SCALE,
+                tags=("bg-mark",),
+            )
         lines = _wrap_pill_label(self.choice.name, limit=16)
         line_height = 15
         last_y = y2 - 20
         first_y = last_y - (len(lines) - 1) * line_height
+        text_items = []
         for index, line in enumerate(lines):
-            self.create_text(
-                cx, first_y + index * line_height, text=line,
-                font=("Segoe UI", 10), fill=ink,
-                justify="center", anchor="center",
+            text_items.append(
+                self.create_text(
+                    cx, first_y + index * line_height, text=line,
+                    font=("Segoe UI", 10), fill=ink,
+                    justify="center", anchor="center",
+                )
             )
+        if self._logo_mark is not None and text_items:
+            boxes = [self.bbox(item) for item in text_items]
+            boxes = [box for box in boxes if box]
+            if boxes:
+                left = min(box[0] for box in boxes)
+                top = min(box[1] for box in boxes)
+                bottom = max(box[3] for box in boxes)
+                mark_width = self._logo_mark.width()
+                if left - mark_width - 4 >= 8:
+                    self.create_image(
+                        left - mark_width / 2 - 4,
+                        (top + bottom) / 2,
+                        image=self._logo_mark,
+                        tags=("name-mark",),
+                    )
 
 
 class BootManagerApp:
